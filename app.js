@@ -730,7 +730,8 @@ function qHtml(q, n, answers, mode) {
       return `<div class="q"><span class="qn">${esc(label)} <span class="chip">wpisz wynik · sprawdza nauczycielka</span></span>${q.t ? `<p class="qt" style="margin:6px 0 8px">${esc(q.t)}</p>` : ""}${mode === "take" ? `<input type="text" data-essay="${n}" value="${esc(txt)}" placeholder="Twój wynik" style="max-width:320px">` : `<div class="essayout" style="min-height:0">${esc(txt) || "<i>– brak odpowiedzi –</i>"}</div>`}${gr}</div>`; }
     const body = mode === "take" ? `<textarea class="essay" rows="16" data-essay="${n}">${esc(txt)}</textarea><span class="small muted" data-wc="${n}">Liczba wyrazów: ${wc(txt)}${q.words ? ` (wymagane ${q.words[0]}–${q.words[1]})` : ""}</span>`
       : mode === "result" ? `<div class="essayout">${esc(txt) || "<i>– brak tekstu –</i>"}</div><span class="small muted">Liczba wyrazów: ${wc(txt)}${q.words ? ` (wymagane ${q.words[0]}–${q.words[1]})` : ""}</span>
-        ${isAdmin ? `<label class="f gpts">Punkty za wypowiedź<span style="display:flex;gap:8px;align-items:center"><input type="number" min="0" max="${q.pts}" step="1" data-gpts="${n}" value="${g ?? ""}" style="width:90px"> <span class="muted">/ ${q.pts} pkt</span></span></label>` : `<span class="verdict ${g == null ? "" : "ok"}">${g == null ? "Czeka na ocenę" : `Ocena: ${g}/${q.pts} pkt`}</span>`}` : "";
+        ${isAdmin ? `<label class="f gpts">Punkty za wypowiedź<span style="display:flex;gap:8px;align-items:center"><input type="number" min="0" max="${q.pts}" step="1" data-gpts="${n}" value="${g ?? ""}" style="width:90px"> <span class="muted">/ ${q.pts} pkt</span></span></label>` : `<span class="verdict ${g == null ? "" : "ok"}">${g == null ? "Czeka na ocenę" : `Ocena: ${g}/${q.pts} pkt`}</span>`}
+        ${(() => { const fb = ((rv.openFb || {})[n] || ""); return isAdmin ? `<label class="f gpts">Opinia dla ucznia <span class="small muted">(uczeń zobaczy ją pod swoim tekstem)</span><textarea rows="4" data-gfb="${n}" placeholder="Co poszło dobrze, co poprawić…">${esc(fb)}</textarea></label>` : fb ? `<div class="expl" style="border-left-color:#5b2a86;background:#f6efff"><b>💬 Opinia nauczycielki</b><span style="white-space:pre-line">${esc(fb)}</span></div>` : ""; })()}` : "";
     return `${intro}<div class="q">${(q.imgs || []).map(u => `<img class="qimg" src="${esc(u)}" alt="Zadanie" loading="lazy">`).join("")}<span class="qn"><span class="chip">wypowiedź pisemna · ${q.pts} pkt</span></span>${q.t ? `<p class="qt" style="white-space:pre-line;margin:6px 0 10px">${esc(q.t)}</p>` : ""}${body}${review && q.e ? `<div class="expl"><b>${/Przykładowy/.test(q.e) ? "Ocena i przykładowa odpowiedź" : "Jak będzie oceniana"}</b><span style="white-space:pre-line">${esc(q.e)}</span></div>` : ""}</div>`;
   }
   if (q.type === "open") {
@@ -2445,6 +2446,12 @@ root.addEventListener("change", async e => {
     const cs = scoreTest(S.view.test, r.answers || {}, r.over), cm = maxTest(S.view.test); const has = Object.keys(op).filter(k => !(S.view.test.questions[k] || {}).removed).length;
     const upd = { openPts: op, closedScore: cs, closedMax: cm, score: cs + openSum(S.view.test, op), max: cm + openMax(S.view.test), gradedAt: new Date().toISOString() };
     try { await B.update("results", aid, upd); Object.assign(r, upd); S.data.results[aid] = r; const y = window.scrollY; renderTest(); window.scrollTo(0, y); toast(`Zapisano · wynik ${upd.score}/${upd.max}`); } catch (err) { toast(errMsg(err)); }
+    return;
+  }
+  if (e.target.dataset && e.target.dataset.gfb !== undefined && S.view && S.view.result) {
+    const n = e.target.dataset.gfb, r = S.view.result, aid = S.view.assignment.id; const fb = { ...(r.openFb || {}) }; const v = e.target.value.trim();
+    if (v) fb[n] = v; else delete fb[n];
+    try { await B.update("results", aid, { openFb: fb }); r.openFb = fb; S.data.results[aid] = r; toast("Zapisano opinię"); } catch (err) { toast(errMsg(err)); }
     return;
   }
   if (e.target.id === "matNot") { S.matNot = e.target.value; render(); return; }
