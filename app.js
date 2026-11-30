@@ -146,6 +146,24 @@ function balanceOf(lessons, payments) {
 }
 /* Które lekcje pokryła która wpłata: wpłaty po kolei (od najstarszej) spłacają lekcje i zaległości po kolei (od najstarszych); nadwyżka idzie na najbliższe zaplanowane lekcje. */
 const dShort = d => d ? new Date(d + "T12:00:00").toLocaleDateString("pl-PL", { day: "numeric", month: "short" }) : "";
+let PAIDMEMO = {};
+function paidMap(sid) {
+  if (PAIDMEMO[sid]) return PAIDMEMO[sid];
+  const L = lessonsArr().filter(l => l.studentId === sid), P = Object.values(S.data.payments || {}).filter(p => p.studentId === sid);
+  let pool = P.filter(p => !isCharge(p)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
+  const done = L.filter(l => effStatus(l) === "done").map(l => ({ d: l.date || "", t: l.time || "", amt: Number(l.price) || 0, id: l.id }))
+    .concat(P.filter(isCharge).map(c => ({ d: c.date || "", t: "", amt: Number(c.amount) || 0 }))).sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
+  const fut = L.filter(l => effStatus(l) === "planned").map(l => ({ d: l.date || "", t: l.time || "", amt: Number(l.price) || 0, id: l.id, fut: 1 })).sort((a, b) => (a.d + a.t).localeCompare(b.d + b.t));
+  const m = {};
+  for (const x of done.concat(fut)) { if (!(x.amt > 0)) { if (x.id) m[x.id] = "free"; continue; } const st = pool >= x.amt - 0.001 ? "paid" : pool > 0.001 ? "part" : "unpaid"; pool = Math.max(0, pool - x.amt); if (x.id) m[x.id] = st; }
+  return (PAIDMEMO[sid] = m);
+}
+function payChip(l) {
+  const s = (S.data.students || {})[l.studentId]; if (!s || s.extBilling || S.user?.role !== "admin") return "";
+  const st = effStatus(l); if (st !== "done" && st !== "planned") return ""; const p = paidMap(l.studentId)[l.id];
+  if (st === "planned") return p === "paid" ? `<span class="chip ok">opłacona z góry</span>` : "";
+  return p === "paid" ? `<span class="chip ok">opłacona</span>` : p === "part" ? `<span class="chip warn">częściowo opłacona</span>` : p === "unpaid" ? `<span class="chip bad">nieopłacona</span>` : "";
+}
 function payAlloc(lessons, payments) {
   const items = lessons.filter(l => effStatus(l) === "done").map(l => ({ d: l.date || "", amt: Number(l.price) || 0, lab: dShort(l.date) }))
     .concat(payments.filter(isCharge).map(c => ({ d: c.date || "", amt: Number(c.amount) || 0, lab: "zaległość z " + dShort(c.date) })))
@@ -1464,7 +1482,7 @@ function renderPlatnosci() {
     const r = rows.find(x => x.s.id === S.selP) || { s: S.data.students[S.selP], ls: [], ps: [], b: balanceOf([], []) }; r.al = payAlloc(r.ls || [], Object.values(S.data.payments || {}).filter(p => p.studentId === (r.s && r.s.id)));
     const recent = r.ls.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     const t = today(); const past = recent.filter(l => l.date < t || l.status !== "planned" && l.date <= t).slice(-30), up = recent.filter(l => l.date >= t).slice(0, 6);
-    const lrow = l => { const st = effStatus(l); return `<div class="row"><span class="grow"><b>${esc(fmtDate(l.date))}, ${esc(l.time || "")}</b><span class="small muted">${esc(SUBJ[l.subject] || l.subject || "")} · ${zl(Number(l.price) || 0)}${l.note ? " · " + esc(l.note) : ""}</span></span><span class="chip ${st === "done" ? "ok" : st === "cancelled" ? "bad" : ""}">${st === "done" ? "odbyta" : st === "cancelled" ? "odwołana" : "zaplanowana"}</span><button class="btn sm ghost" data-act="lessonToggle" data-id="${l.id}">${st === "cancelled" ? "Przywróć" : "Odwołaj"}</button></div>`; };
+    const lrow = l => { const st = effStatus(l); return `<div class="row"><span class="grow"><b>${esc(fmtDate(l.date))}, ${esc(l.time || "")}</b><span class="small muted">${esc(SUBJ[l.subject] || l.subject || "")} · ${zl(Number(l.price) || 0)}${l.note ? " · " + esc(l.note) : ""}</span></span><span class="chip ${st === "done" ? "ok" : st === "cancelled" ? "bad" : ""}">${st === "done" ? "odbyta" : st === "cancelled" ? "odwołana" : "zaplanowana"}</span>${payChip(l)}<button class="btn sm ghost" data-act="lessonToggle" data-id="${l.id}">${st === "cancelled" ? "Przywróć" : "Odwołaj"}</button></div>`; };
     return `<div class="head"><div><button class="btn sm ghost" data-act="selP" data-id="" style="justify-self:start">← Wszyscy</button><p class="eyebrow">Rozliczenie · to samo widzi uczeń</p><h1>${esc(r.s.name)}</h1></div></div>
     <div class="stats">${balanceBlock(r.b)}</div>${unpaidHtml(r.al)}
     <form class="panel" id="addPay"><h2>Dodaj wpłatę</h2><div class="frow"><label class="f">Kwota (zł)<input type="number" name="amount" min="1" step="0.01" required></label><label class="f">Data<input type="date" name="date" value="${today()}" required></label><label class="f">Sposób<select name="method"><option>przelew</option><option>gotówka</option><option>BLIK</option></select></label><button class="btn primary" type="submit">Dodaj</button></div></form>
@@ -1691,7 +1709,7 @@ function lessonRow(l, { quick = false, showDate = false, showName = true } = {})
   return `<div class="row${struck ? " struck" : ""}"><span class="time">${showDate ? esc(fmtDate(l.date)) + " · " : ""}${esc(l.time || "")}</span>
   <span class="grow"><button class="link" type="button" data-act="editLesson" data-id="${l.id}">${showName ? esc(lzName(l)) : `${esc(SUBJ[lessonSubj(l)] || "")} · ${l.duration || 60} min`}</button>
   <span class="small muted">${showName ? `${l.duration || 60} min · ` : ""}${struck ? "nie liczy się do płatności" : zl(Number(l.price) || 0)}${l.note ? " · " + esc(l.note.split("\n").pop()) : ""}</span></span>
-  ${statusChip(l.status)}${quick && l.status === "planned" ? `<button class="btn sm" data-act="setStatus" data-id="${l.id}" data-s="done">Odbyta</button><button class="btn sm ghost" data-act="moveLesson" data-id="${l.id}">Przełóż</button><button class="btn sm ghost" data-act="setStatus" data-id="${l.id}" data-s="cancelled">Odwołana</button>` : ""}</div>`;
+  ${statusChip(l.status)}${payChip(l)}${quick && l.status === "planned" ? `<button class="btn sm" data-act="setStatus" data-id="${l.id}" data-s="done">Odbyta</button><button class="btn sm ghost" data-act="moveLesson" data-id="${l.id}">Przełóż</button><button class="btn sm ghost" data-act="setStatus" data-id="${l.id}" data-s="cancelled">Odwołana</button>` : ""}</div>`;
 }
 
 /* ---------- Dziś ---------- */
@@ -2272,6 +2290,7 @@ function loadLoc() {
   else if (tab === "zgory" && a) S.upMonth = a;
 }
 function render() {
+  PAIDMEMO = {};
   if (!S.user) return renderLogin();
   if (S.user.role !== "admin") return renderStudent();
   saveLoc();
@@ -2534,7 +2553,7 @@ function withUndo(B) {
   // stan „przed” bierzemy z pamięci aplikacji (bez dodatkowego zapytania do serwera – to spowalniało każdy zapis)
   const before = async (c, id) => { const x = cached(c, id); if (x !== undefined) return stripId(x); try { return stripId(await B.get(c, id)); } catch (e) { return null; } };
   const W = Object.create(B);
-  for (const m of ["set", "update", "del"]) W[m] = async (c, id, d) => { WRITE_SEQ++; if (isAdmin()) undoRec(c, id, await before(c, id)); const res = await B[m](c, id, d); setTimeout(saveCache, 0); return res; };
+  for (const m of ["set", "update", "del"]) W[m] = async (c, id, d) => { WRITE_SEQ++; if (isAdmin()) undoRec(c, id, await before(c, id)); const res = await B[m](c, id, d); PAIDMEMO = {}; setTimeout(saveCache, 0); return res; };
   W.bulk = async (c, entries, onProg) => { if (isAdmin()) for (const [id] of entries) { const x = cached(c, id); undoRec(c, id, x === undefined ? null : stripId(x)); } const res = await B.bulk(c, entries, onProg); setTimeout(saveCache, 0); return res; };
   return W;
 }
