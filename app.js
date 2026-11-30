@@ -7,39 +7,6 @@ const APP_URL = CFG.appUrl || location.origin + location.pathname.replace(/index
 const root = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-window.__pePayImport = async (rows, opts = {}) => {
-  if (!S.user || S.user.role !== "admin" || !S.data) return "brak dostępu";
-  const st = Object.values(S.data.students), P = Object.values(S.data.payments || {}), now = new Date().toISOString(), out = [], dup = [], miss = [], sum = {};
-  const dd = (a, b) => Math.abs((new Date(a) - new Date(b)) / 864e5);
-  for (const [date, name, amount] of rows) {
-    const s = st.find(x => x.name === name); if (!s) { miss.push(name); continue; }
-    if (P.some(p => p.studentId === s.id && p.kind !== "charge" && Number(p.amount) === Number(amount) && dd(p.date, date) <= 3)) { dup.push(date + " " + name + " " + amount); continue; }
-    out.push([rid(), { studentId: s.id, amount: Number(amount), date, method: "przelew", note: "sprzed aplikacji", importedAt: now, createdAt: now }]);
-    sum[name] = (sum[name] || 0) + Number(amount);
-  }
-  if (opts.write && opts.removeIds) for (const id of opts.removeIds) { await B.del("payments", id); delete S.data.payments[id]; }
-  if (opts.write) { await B.bulk("payments", out); for (const [k, v] of out) S.data.payments[k] = { id: k, ...v }; saveCache(); render(); }
-  return { zapisano: !!opts.write, wplat: out.length, pominiete: dup, brak: [...new Set(miss)], sum };
-};
-window.__peImport = async (rows, opts = {}) => {
-  if (!S.user || S.user.role !== "admin" || !S.data) return "brak dostępu";
-  const st = Object.values(S.data.students), byName = n => st.find(x => x.name === n);
-  const ls = Object.values(S.data.lessons), now = new Date().toISOString(), out = [], miss = [], sum = {};
-  for (const [date, name, subj0, time] of rows) {
-    const s = byName(name); if (!s) { miss.push(name); continue; }
-    const subs = subjectsOf(s), subject = subj0 || (subs[0] || {}).subject || "mat";
-    const mine = ls.filter(l => l.studentId === s.id && lessonSubj(l) === subject && l.status !== "cancelled" && l.status !== "moved" && Number(l.price) > 0);
-    const cnt = {}; mine.forEach(l => { const k = (l.duration || 60) + "|" + (l.price ?? ""); cnt[k] = (cnt[k] || 0) + 1; });
-    const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
-    const rate = Number((subs.find(x => x.subject === subject) || subs[0] || {}).rate) || 0;
-    const [duration, price] = best ? [Number(best[0].split("|")[0]), Number(best[0].split("|")[1])] : [60, rate];
-    if (ls.some(l => l.studentId === s.id && l.date === date && l.time === time)) continue;
-    out.push([rid(), { studentId: s.id, subject, date, time, duration, price, note: "", status: "done", importedAt: now, createdAt: now, updatedAt: now }]);
-    const k = name + (subs.length > 1 ? " (" + subject + ")" : ""); sum[k] = sum[k] || { n: 0, zl: 0 }; sum[k].n++; sum[k].zl += price;
-  }
-  if (opts.write) { await B.bulk("lessons", out); for (const [k, v] of out) S.data.lessons[k] = { id: k, ...v }; saveCache(); render(); }
-  return { zapisano: !!opts.write, lekcji: out.length, brak: [...new Set(miss)], sum };
-};
 const pad = n => String(n).padStart(2, "0");
 const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const today = () => iso(new Date());
