@@ -17,6 +17,7 @@ window.__pePayImport = async (rows, opts = {}) => {
     out.push([rid(), { studentId: s.id, amount: Number(amount), date, method: "przelew", note: "sprzed aplikacji", importedAt: now, createdAt: now }]);
     sum[name] = (sum[name] || 0) + Number(amount);
   }
+  if (opts.write && opts.removeIds) for (const id of opts.removeIds) { await B.del("payments", id); delete S.data.payments[id]; }
   if (opts.write) { await B.bulk("payments", out); for (const [k, v] of out) S.data.payments[k] = { id: k, ...v }; saveCache(); render(); }
   return { zapisano: !!opts.write, wplat: out.length, pominiete: dup, brak: [...new Set(miss)], sum };
 };
