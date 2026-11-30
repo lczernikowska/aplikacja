@@ -235,6 +235,8 @@ async function loadAdmin(light) {
       const from = new Date(Math.min(lastRefresh || Date.now(), CACHE_AT || Date.now()) - 5 * 60000).toISOString(); CACHE_AT = 0;
       const got = (await Promise.all([B.since("results", "submittedAt", from), B.since("results", "doneAt", from)].map(p => p.catch(() => [])))).flat();
       for (const r of got) S.data.results[r.id] = r;
+      const [stu, les, pay] = await Promise.all([["students", "updatedAt"], ["lessons", "updatedAt"], ["payments", "createdAt"]].map(([c, f]) => B.since(c, f, from).catch(() => [])));
+      for (const x of stu) S.data.students[x.id] = x; for (const x of les) S.data.lessons[x.id] = x; for (const x of pay) S.data.payments[x.id] = x;
       const need = [...new Set(got.map(r => r.testId).filter(id => id && !S.data.tests[id]))];
       (await Promise.all(need.map(id => B.get("tests", id).catch(() => null)))).filter(Boolean).forEach(t => S.data.tests[t.id] = t);
       return;
