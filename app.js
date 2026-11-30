@@ -1192,6 +1192,8 @@ function imdItems(sec) {
   return by;
 }
 function imdVal(els) {
+  const opts = els.filter(e => e.classList.contains("iopt"));
+  if (opts.length && els.some(e => e.classList.contains("igap"))) return { kind: "pick", vals: [(opts.find(c => c.classList.contains("sel")) || {}).dataset?.v || ""], els: [opts], single: opts };
   const gaps = els.filter(e => e.classList.contains("igap")).sort((a, b) => a.dataset.k - b.dataset.k);
   if (gaps.length) return { kind: "gap", vals: gaps.map(g => g.value), els: gaps };
   const let_ = els.find(e => e.classList.contains("ilet")); if (let_) return { kind: "let", vals: [let_.value], els: [let_] };
@@ -1244,7 +1246,9 @@ document.addEventListener("input", e => {
   const t = e.target; if (!t.closest || !t.closest(".izad")) return; const sec = t.closest(".izad");
   if (t.classList.contains("ilet")) t.value = t.value.toUpperCase();
   if (t.classList.contains("iessay")) { const w = (t.value.match(/[A-Za-z0-9'’-]+/g) || []).length; const c = sec.querySelector(".iwc"); if (c) c.textContent = w + " słów"; return; }
-  t.classList.remove("ok", "bad"); imdCross(sec);
+  t.classList.remove("ok", "bad");
+  if (t.classList.contains("igap")) { const os = [...sec.querySelectorAll(`li.iopt[data-n="${t.dataset.n}"]`)]; if (os.length) { const v = imdNorm(t.value).trim(); os.forEach(o => { o.classList.remove("ok", "bad"); o.classList.toggle("sel", !!v && (imdNorm(o.textContent.replace(/^\s*[A-H]\.\s*/, "")).trim() === v || v.toUpperCase() === o.dataset.v)); }); } }
+  imdCross(sec);
 });
 document.addEventListener("click", e => {
   const t = e.target; const sec = t.closest && t.closest(".izad"); if (!sec) return;
@@ -1252,6 +1256,7 @@ document.addEventListener("click", e => {
   if (opt && opt.dataset.n) {
     const grp = [...sec.querySelectorAll(`[data-n="${opt.dataset.n}"]`)].filter(x => (x.classList.contains("ichb") || x.classList.contains("iopt")) && (x.dataset.i || "0") === (opt.dataset.i || "0"));
     const was = opt.classList.contains("sel"); grp.forEach(x => x.classList.remove("sel", "ok", "bad")); if (!was) opt.classList.add("sel");
+    if (opt.tagName === "LI") { const txt = was ? "" : opt.textContent.replace(/^\s*[A-H]\.\s*/, "").trim(); sec.querySelectorAll(`input.igap[data-n="${opt.dataset.n}"]`).forEach(g => { g.value = txt; g.classList.remove("ok", "bad"); }); }
     if (opt.tagName === "TD") { const s = sec.querySelector(`.itsel[data-n="${opt.dataset.n}"]`); if (s) { s.dataset.v = was ? "" : opt.dataset.v; s.textContent = was ? "…" : opt.textContent; s.classList.remove("ok", "bad"); } }
     return;
   }
