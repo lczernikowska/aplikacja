@@ -2168,7 +2168,7 @@ function seriesModal(s, redraw) {
   const GR = [["fPP", "Fiszki – podstawa", t => t.kind === "fiszki" && t.level === "PP" && /^ang-fiszki-pp-/.test(t.id)], ["fPR", "Fiszki – rozszerzenie", t => t.kind === "fiszki" && t.level === "PR" && /^ang-fiszki-pr-/.test(t.id)],
     ...["A2", "B1", "B2", "B2+", "C1"].map(L => ["c" + L, "Czytanki " + L, t => t.level === L && /^Czytanka \d+/.test(ttl(t))]),
     ["mE8", "Egzaminy ósmoklasisty – matematyka", ["mat", "E8", false]], ["mPP", "Matury – matematyka PP", ["mat", "PP", false]], ["aPP", "Matury – angielski PP", ["ang", "PP", false]], ["aPPs", "Matury – angielski PP, słuchanie", ["ang", "PP", true]], ["aPR", "Matury – angielski PR", ["ang", "PR", false]], ["aPRs", "Matury – angielski PR, słuchanie", ["ang", "PR", true]],
-    ["zS", "Angielski – słownictwo (działy CKE)", t => /^ang-slow-\d/.test(t.id)], ["zW", "Angielski – wypracowania (działy CKE)", t => /^ang-wyp-\d/.test(t.id)], ["zM", "Matematyka – karty odpowiedzi (działy)", t => /^mat-karta-\d/.test(t.id)]];
+    ["zS", "Angielski – słownictwo (działy CKE)", t => /^ang-slow-\d/.test(t.id)], ["zW", "Angielski – wypracowania (działy CKE)", t => /^ang-wyp-\d/.test(t.id)]];
   const list = f => { if (Array.isArray(f)) return matList(...f); const m = {}; T.filter(f).forEach(t => { const n = num(t); if (n && !m[n]) m[n] = t; }); return m; };
   const G = GR.map(([k, l, f]) => ({ k, l, m: list(f) })).filter(g => Object.keys(g.m).length);
   const maxN = Math.max(...G.map(g => Math.max(...Object.keys(g.m).map(Number))));
