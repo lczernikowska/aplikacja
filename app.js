@@ -7,6 +7,17 @@ const APP_URL = CFG.appUrl || location.origin + location.pathname.replace(/index
 const root = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+window.__peRevert = async (opts = {}) => {
+  if (!S.user || S.user.role !== "admin" || !S.data) return "brak dostępu";
+  const st = Object.values(S.data.students), id = n => (st.find(x => x.name === n) || {}).id, now = new Date().toISOString();
+  const del = Object.values(S.data.payments).filter(p => p.note === "sprzed aplikacji" && !p.kind && (p.importedAt || (p.studentId === id("Robert") && p.date === "2026-10-01")));
+  const add = [["Wiktor", 210, 6, "6 lekcji do 26.10"], ["Robert", 455, 7, "7 lekcji do 26.10"], ["Martyna", 150, 2, "2 lekcje do 26.10"], ["Kuba Sz", 420, 7, "7 lekcji do 26.10"]]
+    .filter(([n, a]) => !Object.values(S.data.payments).some(p => p.kind === "charge" && p.studentId === id(n) && Number(p.amount) === a))
+    .map(([n, a, c, note]) => ["ch-" + rid(), { kind: "charge", studentId: id(n), amount: a, count: c, date: "2026-10-26", note, createdAt: now }]);
+  for (const n of ["Staś", "Stefka"]) if (!Object.values(S.data.payments).some(p => p.studentId === id(n) && p.date === "2026-10-30" && Number(p.amount) === 450)) add.push([rid(), { studentId: id(n), amount: 450, date: "2026-10-30", method: "przelew", note: "", createdAt: now }]);
+  if (opts.write) { for (const p of del) { await B.del("payments", p.id); delete S.data.payments[p.id]; } if (add.length) { await B.bulk("payments", add); for (const [k, v] of add) S.data.payments[k] = { id: k, ...v }; } saveCache(); render(); }
+  return { zapisano: !!opts.write, usun: del.length, usunKwota: del.reduce((a, p) => a + Number(p.amount), 0), dodaj: add.map(([k, v]) => (st.find(x => x.id === v.studentId) || {}).name + " " + (v.kind || "wpłata") + " " + v.amount) };
+};
 const pad = n => String(n).padStart(2, "0");
 const iso = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const today = () => iso(new Date());
