@@ -1489,7 +1489,7 @@ const matText = m => norm([m.title, m.topic, (MAT_CATS.find(c => c[0] === m.cate
 /* ---------------- Laura: płatności ---------------- */
 function renderPlatnosci() {
   const L = Object.values(S.data.lessons), P = Object.values(S.data.payments);
-  const rows = Object.values(S.data.students).map(s => { const ls = L.filter(l => l.studentId === s.id), ps = P.filter(p => p.studentId === s.id); return { s, ls, ps, b: balanceOf(ls, ps), nx: nextLessons(ls, 1)[0] }; })
+  const rows = Object.values(S.data.students).filter(s => !s.extBilling).map(s => { const ls = L.filter(l => l.studentId === s.id), ps = P.filter(p => p.studentId === s.id); return { s, ls, ps, b: balanceOf(ls, ps), nx: nextLessons(ls, 1)[0] }; })
     .filter(r => r.ls.length || r.ps.length).sort((a, b) => b.b.bal - a.b.bal || a.s.name.localeCompare(b.s.name, "pl"));
   if (S.selP && S.data.students[S.selP]) {
     const r = rows.find(x => x.s.id === S.selP) || { s: S.data.students[S.selP], ls: [], ps: [], b: balanceOf([], []) }; r.al = payAlloc(r.ls || [], Object.values(S.data.payments || {}).filter(p => p.studentId === (r.s && r.s.id)));
@@ -1733,7 +1733,7 @@ function renderDzis() {
   const weekAgo = addDays(t, -7);
   const autoD = L.filter(l => l.autoDone && l.status === "done" && l.date >= weekAgo && l.date < t).sort(byDT).reverse();
   const overdue = Object.values(S.data.assignments).filter(a => !a.archived && a.due && a.due < t && !S.data.results[a.id] && S.data.students[a.studentId] && !S.data.students[a.studentId].archived).sort((a, b) => a.due.localeCompare(b.due));
-  const debt = activeStudents().map(s => [s, balFor(s.id).bal]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  const debt = activeStudents().filter(s => !s.extBilling).map(s => [s, balFor(s.id).bal]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
   return `<div class="head"><div><p class="eyebrow">${esc(longDate(t))}</p><h1>Dziś</h1></div><div class="acts"><button class="btn primary" data-act="newLesson" data-date="${t}">+ Lekcja</button><button class="btn" data-act="newPayment">+ Wpłata</button></div></div>
   <div class="grid2">
   ${panel("Lekcje dzisiaj", todayL.length ? `<div class="list">${todayL.map(l => lessonRow(l, { quick: true })).join("")}</div>` : emptyP("Dziś bez lekcji."))}
@@ -1926,6 +1926,7 @@ function studentForm(sid) {
   <div class="frow"><label class="f">Telefon ucznia<input name="phone" type="tel" value="${esc(s.phone || "")}"></label><label class="f">E-mail ucznia<input name="email" type="email" value="${esc(s.email || "")}"></label></div>
   <div class="frow"><label class="f">Telefon rodzica<input name="parentPhone" type="tel" value="${esc(s.parentPhone || "")}"></label><label class="f">E-mail rodzica<input name="parentEmail" type="email" value="${esc(s.parentEmail || "")}"></label></div>
   <label class="check"><input type="checkbox" name="noShop" ${s.noShop ? "checked" : ""}> Ukryj sklep w aplikacji tego ucznia</label>
+  <label class="check"><input type="checkbox" name="extBilling" ${s.extBilling ? "checked" : ""}> Rozliczany przez firmę (poza aplikacją) – bez salda i płatności</label>
   <label class="f">Notatki (widzisz je tylko ty)<textarea name="notes" rows="3">${esc(s.notes || "")}</textarea></label>`,
     onMount: (f, ov) => { const a = f.querySelector("[data-arch]"); if (a) a.addEventListener("click", async () => { await patchDoc("students", sid, { archived: !s.archived }); toast(s.archived ? "Przywrócono" : "Przeniesiono do archiwum"); ov.remove(); render(); }); },
     onSubmit: async fd => {
@@ -1934,7 +1935,7 @@ function studentForm(sid) {
       const subjects = Object.keys(SUBJ_UP).filter(k => fd.get("subj_" + k)).map(k => ({ subject: k, level: g("lvl_" + k), rate: num(fd.get("rate_" + k)) }));
       if (!subjects.length) { toast("Zaznacz co najmniej jeden przedmiot."); return false; }
       const now = new Date().toISOString();
-      const data = { name, subjects, subject: subjects[0].subject, level: subjects[0].level, rate: subjects[0].rate, subjectLabel: subjects.map(x => SUBJ[x.subject]).join(" + "), phone: g("phone"), email: g("email"), parentPhone: g("parentPhone"), parentEmail: g("parentEmail"), notes: g("notes"), klasa: g("klasa"), goal: g("goal"), noShop: !!fd.get("noShop"), updatedAt: now };
+      const data = { name, subjects, subject: subjects[0].subject, level: subjects[0].level, rate: subjects[0].rate, subjectLabel: subjects.map(x => SUBJ[x.subject]).join(" + "), phone: g("phone"), email: g("email"), parentPhone: g("parentPhone"), parentEmail: g("parentEmail"), notes: g("notes"), klasa: g("klasa"), goal: g("goal"), noShop: !!fd.get("noShop"), extBilling: !!fd.get("extBilling"), updatedAt: now };
       if (sid) await patchDoc("students", sid, data); else await putDoc("students", rid(), { ...data, createdAt: now });
       toast(sid ? "Zapisano zmiany" : "Dodano ucznia"); return true;
     }
@@ -1948,7 +1949,7 @@ function renderUczniowie() {
   ${searchBox("ucz", "Szukaj ucznia")}
   <div class="list">${show.map(s => { const b = balFor(s.id); const nx = lessonsArr().filter(l => l.studentId === s.id && l.status === "planned" && l.date >= t).sort(byDT)[0]; const open = Object.values(S.data.assignments).filter(a => a.studentId === s.id && !S.data.results[a.id]).length;
     return `<button class="row" data-act="stOpen" data-id="${s.id}" data-s-ucz="${esc(norm(s.name + " " + (s.klasa || "")))}"><span class="grow"><b>${esc(s.name)}</b><span class="small muted">${esc(subjectsOf(s).map(x => SUBJ[x.subject] + " · " + zl(Number(x.rate) || 0)).join(" + "))}${s.klasa ? " · " + esc(s.klasa) : ""}${nx ? " · następna: " + esc(fmtDate(nx.date) + ", " + nx.time) : ""}</span></span>
-    ${open ? `<span class="chip">${open} ${plural(open, "zadanie", "zadania", "zadań")}</span>` : ""}${s.loginEmail ? '<span class="chip ok">ma konto</span>' : ""}<span class="chip ${b.bal > 0 ? "bad" : "ok"}">${b.bal > 0 ? "do zapłaty " + zl(b.bal) : b.bal < 0 ? "nadpłata " + zl(-b.bal) : "opłacone"}</span></button>`; }).join("") || emptyP("Brak uczniów.")}</div>
+    ${open ? `<span class="chip">${open} ${plural(open, "zadanie", "zadania", "zadań")}</span>` : ""}${s.loginEmail ? '<span class="chip ok">ma konto</span>' : ""}${s.extBilling ? `<span class="chip">rozlicza firma</span>` : `<span class="chip ${b.bal > 0 ? "bad" : "ok"}">${b.bal > 0 ? "do zapłaty " + zl(b.bal) : b.bal < 0 ? "nadpłata " + zl(-b.bal) : "opłacone"}</span>`}</button>`; }).join("") || emptyP("Brak uczniów.")}</div>
   ${narch || S.showArch ? `<p><button class="btn sm ghost" data-act="toggleArch">${S.showArch ? "← Aktywni uczniowie" : `Archiwum (${narch})`}</button></p>` : ""}`;
 }
 function reminderText(s) {
@@ -2129,11 +2130,11 @@ function renderWplaty() {
 }
 function renderZgory() {
   if (!S.upMonth) { const d = new Date(); const nx = new Date(d.getFullYear(), d.getMonth() + (d.getDate() > 20 ? 1 : 0), 1); S.upMonth = `${nx.getFullYear()}-${pad(nx.getMonth() + 1)}`; }
-  const ym = S.upMonth; const rows = upfront(ym); const total = rows.reduce((s, r) => s + Math.max(0, r.pay), 0);
+  const ym = S.upMonth; const allRows = upfront(ym), rows = allRows.filter(r => !r.s.extBilling); const total = rows.reduce((s, r) => s + Math.max(0, r.pay), 0);
   const months = (() => { const d0 = new Date(); const out = []; for (let i = -6; i <= 12; i++) { const d = new Date(d0.getFullYear(), d0.getMonth() + i, 1); out.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); } if (!out.includes(ym)) out.push(ym); return out.sort(); })();
   const adjCell = a => a > 0.004 ? `<span style="color:var(--bad)">+${zl(a)} zaległość</span>` : a < -0.004 ? `<span style="color:var(--ok)">−${zl(-a)} nadpłata</span>` : "—";
   return `<p><button class="btn sm ghost" data-act="tab" data-k="platnosci">← Płatności</button></p><div class="head"><div><p class="eyebrow">Rozliczenie z góry</p><h1>${esc(monthLabel(ym))}</h1></div><div class="acts"><div class="seg" role="group" aria-label="Wiadomość do"><button data-act="upTo" data-v="rodzic" aria-pressed="${S.upTo !== "uczen"}">Do rodzica</button><button data-act="upTo" data-v="uczen" aria-pressed="${S.upTo === "uczen"}">Do ucznia</button></div><button class="btn sm" data-act="upMove" data-d="-1" aria-label="Poprzedni miesiąc">‹</button><select id="upmonth" style="width:auto">${months.map(k => `<option value="${k}" ${k === ym ? "selected" : ""}>${esc(monthLabel(k))}</option>`).join("")}</select><button class="btn sm" data-act="upMove" data-d="1" aria-label="Następny miesiąc">›</button></div></div>
-  <div class="stats"><div class="stat" style="background:#eef7f1"><span class="small muted">Prognoza zarobków w miesiącu</span><b>${zl(rows.reduce((s, r) => s + r.monthSum, 0))}</b><span class="small muted">wszystkie zaplanowane lekcje, jeśli każdy zapłaci (bez zaległości i nadpłat)</span></div><div class="stat"><span class="small muted">Razem do zebrania</span><b>${zl(total)}</b><span class="small muted">${rows.filter(r => r.pay > 0).length} ${plural(rows.filter(r => r.pay > 0).length, "uczeń", "uczniów", "uczniów")}</span></div><div class="stat"><span class="small muted">Zaplanowane lekcje w miesiącu</span><b>${rows.reduce((s, r) => s + r.inM.length, 0)}</b><span class="small muted">bez odwołanych</span></div></div>
+  <div class="stats"><div class="stat" style="background:#eef7f1"><span class="small muted">Prognoza zarobków w miesiącu</span><b>${zl(allRows.reduce((s, r) => s + r.monthSum, 0))}</b><span class="small muted">wszystkie zaplanowane lekcje, jeśli każdy zapłaci (bez zaległości i nadpłat)</span></div><div class="stat"><span class="small muted">Razem do zebrania</span><b>${zl(total)}</b><span class="small muted">${rows.filter(r => r.pay > 0).length} ${plural(rows.filter(r => r.pay > 0).length, "uczeń", "uczniów", "uczniów")}</span></div><div class="stat"><span class="small muted">Zaplanowane lekcje w miesiącu</span><b>${rows.reduce((s, r) => s + r.inM.length, 0)}</b><span class="small muted">bez odwołanych</span></div></div>
   ${panel("Ile komu policzyć", rows.length ? `<div class="tablewrap"><table><thead><tr><th>Uczeń</th><th>Lekcje</th><th>Za miesiąc</th><th>Saldo</th><th>Do zapłaty</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td><button class="link" type="button" data-act="stOpen" data-id="${r.id}">${esc(r.s.name)}</button></td><td style="white-space:normal">${r.bySubj.map(g => `<div>${r.bySubj.length > 1 ? esc(SUBJ[g.subject]) + ": " : ""}${g.ls.length} <span class="small muted">(${g.ls.map(l => parseD(l.date).getDate()).join(", ")})</span></div>`).join("") || "0"}</td><td>${zl(r.monthSum)}</td><td>${adjCell(r.adj)}</td><td><b>${r.pay > 0 ? zl(r.pay) : "0 zł"}</b></td><td><div class="acts" style="flex-wrap:nowrap"><button class="btn sm" data-act="copyMsg" data-id="${r.id}">Wiadomość</button>${r.pay > 0 ? `<button class="btn sm ghost" data-act="newPayment" data-sid="${r.id}" data-amt="${r.pay}" data-note="za ${esc(monthLabel(ym))}">+ Wpłata</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>` : emptyP(`Brak zaplanowanych lekcji na ${esc(monthLabel(ym))}.`), "Za miesiąc to wszystkie zaplanowane lekcje w tym miesiącu po ich cenie. Saldo dolicza zaległości i odejmuje nadpłaty. Odwołana albo przełożona lekcja sama zmniejszy kwotę.")}`;
 }
 function seriesModal(s, redraw) {
