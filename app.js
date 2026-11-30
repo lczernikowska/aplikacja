@@ -147,6 +147,40 @@ function balanceOf(lessons, payments) {
 /* Które lekcje pokryła która wpłata: wpłaty po kolei (od najstarszej) spłacają lekcje i zaległości po kolei (od najstarszych); nadwyżka idzie na najbliższe zaplanowane lekcje. */
 const dShort = d => d ? new Date(d + "T12:00:00").toLocaleDateString("pl-PL", { day: "numeric", month: "short" }) : "";
 let PAIDMEMO = {};
+/* przeciąganie lekcji w widoku tygodnia: mysz od razu, palec po przytrzymaniu */
+let GDRAG = null, GDRAG_SKIP = 0;
+function gdragStart(el, x, y) {
+  const r = el.getBoundingClientRect(); GDRAG = { el, id: el.dataset.id, x0: x, y0: y, dy: y - r.top, on: false };
+}
+function gdragMove(x, y) {
+  const g = GDRAG; if (!g) return false;
+  if (!g.on) { if (Math.hypot(x - g.x0, y - g.y0) < 6) return false; g.on = true; g.el.classList.add("dragging"); g.tip = document.createElement("div"); g.tip.className = "gtip"; document.body.appendChild(g.tip); }
+  g.el.style.transform = `translate(${x - g.x0}px, ${y - g.y0}px)`;
+  const t = gdragTarget(x, y); g.tip.textContent = t ? `${fmtDate(t.date)} · ${t.time}` : "poza kalendarzem"; g.tip.style.left = x + 14 + "px"; g.tip.style.top = y + 14 + "px"; return true;
+}
+function gdragTarget(x, y, g = GDRAG) {
+  const grid = document.querySelector(".ggrid"); if (!g || !grid) return null;
+  const col = [...document.querySelectorAll(".gcol[data-date]")].find(c => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right; }); if (!col) return null;
+  const r = col.getBoundingClientRect(), PX = Number(grid.dataset.px), h0 = Number(grid.dataset.h0);
+  let m = Math.round((h0 * 60 + (y - g.dy - r.top) / PX * 60) / 15) * 15; m = Math.max(6 * 60, Math.min(23 * 60, m));
+  return { date: col.dataset.date, time: `${pad(Math.floor(m / 60))}:${pad(m % 60)}` };
+}
+async function gdragEnd(x, y) {
+  const g = GDRAG; GDRAG = null; if (!g) return; if (g.tip) g.tip.remove(); if (!g.on) return;
+  GDRAG_SKIP = Date.now(); g.el.classList.remove("dragging"); g.el.style.transform = "";
+  const t = gdragTarget(x, y, g), l = S.data.lessons[g.id]; if (!t || !l || (t.date === l.date && t.time === l.time)) return;
+  try { await patchDoc("lessons", l.id, { date: t.date, time: t.time, updatedAt: new Date().toISOString() }); toast(`Przeniesiono: ${lzName(l)} → ${fmtDate(t.date)}, ${t.time}`); } catch (e) { toast(errMsg(e)); }
+  render();
+}
+document.addEventListener("mousedown", e => { const el = e.button === 0 && e.target.closest && e.target.closest(".gev[data-drag]"); if (el && S.user && S.user.role === "admin") gdragStart(el, e.clientX, e.clientY); });
+document.addEventListener("mousemove", e => { if (GDRAG && gdragMove(e.clientX, e.clientY)) e.preventDefault(); });
+document.addEventListener("mouseup", e => { if (GDRAG) gdragEnd(e.clientX, e.clientY); });
+document.addEventListener("touchstart", e => { const el = e.target.closest && e.target.closest(".gev[data-drag]"); if (!el || !S.user || S.user.role !== "admin" || e.touches.length > 1) return; const tc = e.touches[0];
+  const t = setTimeout(() => { gdragStart(el, tc.clientX, tc.clientY); GDRAG.on = true; el.classList.add("dragging"); GDRAG.tip = document.createElement("div"); GDRAG.tip.className = "gtip"; document.body.appendChild(GDRAG.tip); if (navigator.vibrate) navigator.vibrate(15); gdragMove(tc.clientX + 0.1, tc.clientY); }, 350);
+  const cancel = () => clearTimeout(t); el.addEventListener("touchend", cancel, { once: true }); el.addEventListener("touchmove", ev => { const m = ev.touches[0]; if (!GDRAG && Math.hypot(m.clientX - tc.clientX, m.clientY - tc.clientY) > 8) cancel(); }, { once: true }); }, { passive: true });
+document.addEventListener("touchmove", e => { if (GDRAG && GDRAG.on) { e.preventDefault(); const m = e.touches[0]; gdragMove(m.clientX, m.clientY); GDRAG.lx = m.clientX; GDRAG.ly = m.clientY; } }, { passive: false });
+document.addEventListener("touchend", e => { if (GDRAG && GDRAG.on) { e.preventDefault(); gdragEnd(GDRAG.lx ?? GDRAG.x0, GDRAG.ly ?? GDRAG.y0); } else GDRAG = null; }, { passive: false });
+document.addEventListener("click", e => { if (Date.now() - GDRAG_SKIP < 400 && e.target.closest && e.target.closest(".gev")) { e.stopPropagation(); e.preventDefault(); } }, true);
 function paidMap(sid) {
   if (PAIDMEMO[sid]) return PAIDMEMO[sid];
   const L = lessonsArr().filter(l => l.studentId === sid), P = Object.values(S.data.payments || {}).filter(p => p.studentId === sid);
@@ -1751,9 +1785,9 @@ function renderKalendarz() {
       const act = ls.filter(x => x.l.status !== "cancelled" && x.l.status !== "moved"); ls.filter(x => !act.includes(x)).forEach(x => { x.k = 0; x.n = 1; x.bg = 1; });
       const lanes = []; for (const x of act) { let k = lanes.findIndex(end => end <= x.s); if (k < 0) { k = lanes.length; lanes.push(0); } lanes[k] = x.e; x.k = k; }
       for (const x of act) x.n = Math.max(1, ...act.filter(y => y.s < x.e && y.e > x.s).map(y => y.k + 1));
-      return `<div class="gcol ${d === t ? "today" : ""}" style="height:${hours.length * PX}px">${hours.map(h => `<button class="gslot" style="top:${(h - h0) * PX}px;height:${PX}px" data-act="newLesson" data-date="${d}" data-time="${pad(h)}:00" aria-label="Dodaj lekcję ${esc(fmtDate(d))} ${h}:00"></button>`).join("")}${d === t && nowM >= h0 * 60 && nowM <= h1 * 60 ? `<div class="gnow" style="top:${(nowM - h0 * 60) / 60 * PX}px"></div>` : ""}${ls.map(x => `<button class="gev ${x.l.status}" data-act="editLesson" data-id="${x.l.id}" style="${x.bg ? "z-index:1;" : ""}top:${(x.s - h0 * 60) / 60 * PX}px;height:${Math.max(20, (x.e - x.s) / 60 * PX - 2)}px;left:calc(${x.k * 100 / x.n}% + 1px);width:calc(${100 / x.n}% - 2px)" title="${esc(x.l.time)}–${esc(endTime(x.l.time, x.l.duration).str)} ${esc(lzName(x.l))}"><b>${esc(x.l.time)}</b> ${esc(lzName(x.l))}</button>`).join("")}</div>`;
+      return `<div class="gcol ${d === t ? "today" : ""}" data-date="${d}" style="height:${hours.length * PX}px">${hours.map(h => `<button class="gslot" style="top:${(h - h0) * PX}px;height:${PX}px" data-act="newLesson" data-date="${d}" data-time="${pad(h)}:00" aria-label="Dodaj lekcję ${esc(fmtDate(d))} ${h}:00"></button>`).join("")}${d === t && nowM >= h0 * 60 && nowM <= h1 * 60 ? `<div class="gnow" style="top:${(nowM - h0 * 60) / 60 * PX}px"></div>` : ""}${ls.map(x => `<button class="gev ${x.l.status}" data-act="editLesson" data-id="${x.l.id}"${x.l.status === "planned" ? ` data-drag="1"` : ""} style="${x.bg ? "z-index:1;" : ""}top:${(x.s - h0 * 60) / 60 * PX}px;height:${Math.max(20, (x.e - x.s) / 60 * PX - 2)}px;left:calc(${x.k * 100 / x.n}% + 1px);width:calc(${100 / x.n}% - 2px)" title="${esc(x.l.time)}–${esc(endTime(x.l.time, x.l.duration).str)} ${esc(lzName(x.l))}"><b>${esc(x.l.time)}</b> ${esc(lzName(x.l))}</button>`).join("")}</div>`;
     };
-    body = `<div class="gwrap"><div class="ggrid"><div class="ghead gcorner"></div>${days.map((d, i) => `<div class="ghead ${d === t ? "today" : ""}"><span class="gdow">${DOWS[i]}</span><span class="gnum">${parseD(d).getDate()}</span></div>`).join("")}
+    body = `<div class="gwrap"><div class="ggrid" data-h0="${h0}" data-px="${PX}"><div class="ghead gcorner"></div>${days.map((d, i) => `<div class="ghead ${d === t ? "today" : ""}"><span class="gdow">${DOWS[i]}</span><span class="gnum">${parseD(d).getDate()}</span></div>`).join("")}
       <div class="gtimes" style="height:${hours.length * PX}px">${hours.map(h => `<span style="top:${(h - h0) * PX}px">${h}:00</span>`).join("")}</div>${days.map(col).join("")}</div></div>`;
   } else if (S.calMode === "week") {
     const m = mondayOf(a); const days = [...Array(7)].map((_, i) => addDays(m, i));

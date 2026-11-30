@@ -250,6 +250,7 @@ legend{font-weight:700;font-size:13px;padding:0 4px}
 .dayx{font:inherit;font-size:11px;border:0;background:none;color:var(--muted);cursor:pointer;text-align:left;padding:2px 4px;margin-top:auto;text-decoration:underline}
 .dayx:hover{color:var(--bad)}
 .mrazem{font-weight:600}.mrazem>td{background:#f3eefb;border-bottom:2px solid #d9cdf0}.mrazem>td:first-child{border-top-left-radius:0}
+.gev[data-drag]{cursor:grab}.gev.dragging{cursor:grabbing;z-index:20!important;opacity:.85;box-shadow:0 8px 20px rgba(0,0,0,.25)}.gtip{position:fixed;z-index:9999;background:#2a1640;color:#fff;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -262,11 +263,11 @@ setTimeout(function(){var a=document.getElementById("app");if(!a||!/Ładowanie�
 a.innerHTML='<div class="wrap" style="padding-top:30px;max-width:520px"><h2 style="margin:0 0 10px">Ładowanie trwa dłużej niż zwykle</h2>'+(inApp?'<p class="notice bad" style="margin:0 0 12px">Ten link otworzył się w przeglądarce Messengera / Instagrama. Kliknij <b>⋯</b> w rogu i wybierz <b>„Otwórz w przeglądarce”</b> (Chrome lub Safari).</p>':'')+'<ol style="line-height:1.6;padding-left:20px;margin:0 0 14px"><li>Sprawdź, czy masz internet.</li><li>Kliknij przycisk poniżej – aplikacja pobierze się od nowa.</li><li>Jeśli dalej nie działa, otwórz <b>aplikacja.pewnyegzamin.com</b> w Chrome albo Safari.</li></ol><button class="btn primary" type="button" onclick="__peHard()">Odśwież aplikację</button>'+(errs.length?'<p class="small muted" style="margin-top:14px">Szczegóły dla nauczycielki: '+errs.slice(0,3).join(" | ").replace(/</g,"&lt;")+'</p>':'')+'</div>';},15000);})();
 </script>
 <script src="config.js"></script>
-<script src="seed.js?v=1796049101"></script>
-<script src="notatki.ver.js?v=1796049101"></script>
-<script src="sklep.js?v=1796049101"></script>
+<script src="seed.js?v=1796049728"></script>
+<script src="notatki.ver.js?v=1796049728"></script>
+<script src="sklep.js?v=1796049728"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="arkusze.js?v=1796049101"></script>
-<script type="module" src="app.js?v=1796049101"></script>
+<script src="arkusze.js?v=1796049728"></script>
+<script type="module" src="app.js?v=1796049728"></script>
 </body>
 </html>
