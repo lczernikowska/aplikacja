@@ -7,6 +7,19 @@ const APP_URL = CFG.appUrl || location.origin + location.pathname.replace(/index
 const root = document.getElementById("app");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+window.__pePayImport = async (rows, opts = {}) => {
+  if (!S.user || S.user.role !== "admin" || !S.data) return "brak dostępu";
+  const st = Object.values(S.data.students), P = Object.values(S.data.payments || {}), now = new Date().toISOString(), out = [], dup = [], miss = [], sum = {};
+  const dd = (a, b) => Math.abs((new Date(a) - new Date(b)) / 864e5);
+  for (const [date, name, amount] of rows) {
+    const s = st.find(x => x.name === name); if (!s) { miss.push(name); continue; }
+    if (P.some(p => p.studentId === s.id && p.kind !== "charge" && Number(p.amount) === Number(amount) && dd(p.date, date) <= 3)) { dup.push(date + " " + name + " " + amount); continue; }
+    out.push([rid(), { studentId: s.id, amount: Number(amount), date, method: "przelew", note: "sprzed aplikacji", importedAt: now, createdAt: now }]);
+    sum[name] = (sum[name] || 0) + Number(amount);
+  }
+  if (opts.write) { await B.bulk("payments", out); for (const [k, v] of out) S.data.payments[k] = { id: k, ...v }; saveCache(); render(); }
+  return { zapisano: !!opts.write, wplat: out.length, pominiete: dup, brak: [...new Set(miss)], sum };
+};
 window.__peImport = async (rows, opts = {}) => {
   if (!S.user || S.user.role !== "admin" || !S.data) return "brak dostępu";
   const st = Object.values(S.data.students), byName = n => st.find(x => x.name === n);
