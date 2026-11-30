@@ -14,7 +14,7 @@ window.__peImport = async (rows, opts = {}) => {
   for (const [date, name, subj0, time] of rows) {
     const s = byName(name); if (!s) { miss.push(name); continue; }
     const subs = subjectsOf(s), subject = subj0 || (subs[0] || {}).subject || "mat";
-    const mine = ls.filter(l => l.studentId === s.id && lessonSubj(l) === subject && l.status !== "cancelled" && l.status !== "moved");
+    const mine = ls.filter(l => l.studentId === s.id && lessonSubj(l) === subject && l.status !== "cancelled" && l.status !== "moved" && Number(l.price) > 0);
     const cnt = {}; mine.forEach(l => { const k = (l.duration || 60) + "|" + (l.price ?? ""); cnt[k] = (cnt[k] || 0) + 1; });
     const best = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
     const rate = Number((subs.find(x => x.subject === subject) || subs[0] || {}).rate) || 0;
