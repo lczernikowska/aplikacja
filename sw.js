@@ -13,5 +13,7 @@ self.addEventListener("fetch", e => {
   if (u.searchParams.has("v")) { e.respondWith(caches.match(e.request).then(hit => hit || net())); return; }
   // obrazki arkuszy: od razu z pamięci, a w tle pobierz świeżą wersję (żeby poprawione wycinki dotarły przy następnym otwarciu)
   if (u.pathname.includes("/arkusze/")) { e.respondWith(caches.match(e.request).then(hit => { const f = net().catch(() => hit); return hit || f; })); return; }
-  e.respondWith(net().catch(() => caches.match(e.request)));
+  // index.html i pozostałe pliki bez numeru wersji: zawsze sprawdź u serwera (bez 10-minutowej pamięci przeglądarki), żeby nowa wersja aplikacji była widoczna od razu
+  const fresh = () => fetch(u.href, { cache: "no-cache", credentials: "same-origin" }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); } return r; });
+  e.respondWith(fresh().catch(() => caches.match(e.request)));
 });
