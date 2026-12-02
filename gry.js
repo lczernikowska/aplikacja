@@ -570,7 +570,8 @@ const CSS = `.gm-wrap{max-width:860px;margin:0 auto 30px;user-select:none;-webki
 .gm-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
 .gm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:520px){.gm-grid{grid-template-columns:repeat(3,1fr)}}
 .gm-tile{aspect-ratio:1;border-radius:16px;border:0;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:clamp(15px,3.6vw,22px);font-weight:800;padding:4px;text-align:center;word-break:break-word;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.22);transition:transform .15s}
-.gm-tile.back{font-size:clamp(24px,6vw,36px)}
+.gm-tile.back{font-size:clamp(24px,6vw,36px);background:#9a8f86!important;border:5px solid #f3c34a;box-shadow:0 6px 0 rgba(0,0,0,.25);color:#2a2522}
+.gm-tile.open{border:5px solid #f3c34a}.gm-tile.open.w{background:#ffcf4a!important;color:#2a2522}
 .gm-tile.open{background:#fff!important;color:#5b2fb0}.gm-tile.ok{background:#e8fbe9!important;color:#1d7a35;box-shadow:0 0 0 4px #57d073 inset}
 .gm-tile .gm-pic{font-size:clamp(34px,9vw,56px)}
 .gm-c0{background:#e5484d}.gm-c1{background:#2f80ed}.gm-c2{background:#f2a900}.gm-c3{background:#27ae60}.gm-c4{background:#9b51e0}.gm-c5{background:#f2711c}.gm-c6{background:#14a3a3}.gm-c7{background:#e0457b}
@@ -581,7 +582,8 @@ const CSS = `.gm-wrap{max-width:860px;margin:0 auto 30px;user-select:none;-webki
 .gm-it.ans.gm-c0{background:#e5484d}.gm-it.ans.gm-c1{background:#2f80ed}.gm-it.ans.gm-c2{background:#f2a900}.gm-it.ans.gm-c3{background:#27ae60}.gm-it.ans.ok{background:#27ae60!important;color:#fff;box-shadow:0 0 0 4px #fff inset}.gm-it.ans.bad{background:#9aa0aa!important}
 @keyframes gmshake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 .gm-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.gm-wheel{width:240px;height:240px;border-radius:50%;margin:6px auto 0;border:8px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.2);transition:transform 2.2s cubic-bezier(.2,.8,.2,1)}
+.gm-wbox{position:relative;width:min(340px,86vw);margin:0 auto}.gm-wheel{width:100%;display:block;filter:drop-shadow(0 8px 0 rgba(0,0,0,.2));transition:transform 3s cubic-bezier(.15,.75,.15,1)}
+.gm-wptr{position:absolute;left:-14px;top:50%;transform:translateY(-50%);width:0;height:0;border-top:18px solid transparent;border-bottom:18px solid transparent;border-left:34px solid #fff;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.25))}
 .gm-arrow{text-align:center;font-size:34px;line-height:1;color:#ffd23f;text-shadow:0 2px 0 rgba(0,0,0,.25)}
 .gm-slots{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0}.gm-slot{width:44px;height:54px;border-radius:10px;background:rgba(255,255,255,.9);border-bottom:5px solid #ffd23f;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;color:#2a1f40}.gm-slot.sp{background:none;border:0;width:16px;color:#fff}
 .gm-slots.bad{animation:gmshake .35s}.gm-slots.ok .gm-slot{background:#e8fbe9;border-color:#27ae60}
@@ -636,7 +638,7 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
     },
     memory() {
       if (!st.cards) { const sel = shuf(ws).slice(0, 6); st.pairs = sel.length; st.moves = 0; st.cards = shuf(sel.flatMap((w, i) => [{ i, k: "p", w }, { i, k: "w", w }])); st.open = []; st.done = new Set(); }
-      page(`<div class="gm-grid">${st.cards.map((c, n) => { const vis = st.open.includes(n) || st.done.has(c.i); return `<button class="gm-tile gm-c${n % 8} ${st.done.has(c.i) ? "ok" : vis ? "open" : "back"}" data-g="card" data-n="${n}">${vis ? (c.k === "p" ? pic(c.w) : esc(c.w.en)) : n + 1}</button>`; }).join("")}</div>`, pill(`Pary ${st.done.size}/${st.pairs}`) + pill(`Ruchy ${st.moves}`));
+      page(`<div class="gm-grid">${st.cards.map((c, n) => { const vis = st.open.includes(n) || st.done.has(c.i); return `<button class="gm-tile ${st.done.has(c.i) ? "ok" : vis ? "open" + (c.k === "w" ? " w" : "") : "back"}" data-g="card" data-n="${n}">${vis ? (c.k === "p" ? pic(c.w) : esc(c.w.en)) : n + 1}</button>`; }).join("")}</div>`, pill(`Pary ${st.done.size}/${st.pairs}`) + pill(`Ruchy ${st.moves}`));
     },
     dopasuj() {
       if (!st.rounds) { const all = shuf(ws); st.rounds = []; for (let i = 0; i < all.length; i += 5) st.rounds.push(all.slice(i, i + 5)); if (st.rounds.length > 1 && st.rounds[st.rounds.length - 1].length < 3) { const last = st.rounds.pop(); st.rounds[st.rounds.length - 1].push(...last); } st.r = 0; st.mist = 0; st.total = all.length; }
@@ -646,13 +648,16 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
       <div class="gm-col">${st.R.map(w => `<button class="gm-it ${st.ok.has(w.en) ? "ok" : st.sel && st.sel.side === "R" && st.sel.en === w.en ? "sel" : ""}" data-g="pick" data-side="R" data-en="${esc(w.en)}">${esc(w.en)}</button>`).join("")}</div></div>`, pill(`Runda ${st.r + 1}/${st.rounds.length}`));
     },
     quiz() {
-      if (!st.qs) { st.qs = shuf(ws).slice(0, Math.min(10, ws.length)); st.q = 0; st.score = 0; st.phase = "spin"; st.rot = 0; }
-      const w = st.qs[st.q];
+      if (!st.qs) { st.qs = shuf(ws).slice(0, Math.min(12, ws.length)); st.left = st.qs.map((_, i) => i); st.n = 0; st.score = 0; st.phase = "spin"; st.rot = 0; }
       const cols = ["#e5484d", "#2f80ed", "#f2a900", "#27ae60", "#9b51e0", "#f2711c", "#14a3a3", "#e0457b"];
-      const n = 8, grad = cols.map((c, i) => `${c} ${i * 100 / n}% ${(i + 1) * 100 / n}%`).join(",");
-      const chips = pill(`${st.q + 1} / ${st.qs.length}`) + pill(`⭐ ${st.score}`);
-      if (st.phase === "spin") { page(`<div class="gm-arrow">▼</div><div class="gm-wheel" style="background:conic-gradient(${grad});transform:rotate(${st.rot}deg)"></div><div class="gm-row"><button class="gm-btn pri" data-g="spin">🎡 Zakręć kołem!</button></div>`, chips); return; }
-      if (!st.opts) { st.mode = st.q % 2 ? "listen" : "pic"; st.opts = shuf([w, ...shuf(ws.filter(x => x.en !== w.en)).slice(0, 3)]); st.tries = 0; }
+      const N = st.qs.length, seg = 360 / N, R0 = 150;
+      const pt = (ang, r) => { const t = (ang - 90) * Math.PI / 180; return [160 + r * Math.cos(t), 160 + r * Math.sin(t)]; };
+      const wheel = () => `<div class="gm-wbox"><svg class="gm-wheel" viewBox="0 0 320 320" style="transform:rotate(${st.rot}deg)"><circle cx="160" cy="160" r="156" fill="#fff"/>${st.qs.map((w, i) => { const [x1, y1] = pt(i * seg, R0), [x2, y2] = pt((i + 1) * seg, R0); const used = !st.left.includes(i); const mid = (i + .5) * seg; const lab = isEmoji(w.pic) ? w.pic : (w.pic || w.pl); const [tx, ty] = pt(mid, 104);
+        return `<path d="M160 160 L${x1} ${y1} A${R0} ${R0} 0 ${seg > 180 ? 1 : 0} 1 ${x2} ${y2} Z" fill="${used ? "#c9c3d6" : cols[i % cols.length]}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty}" transform="rotate(${mid - 90} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-size="${isEmoji(w.pic) ? (N > 8 ? 24 : 30) : 14}" font-weight="800" fill="#fff" ${used ? 'opacity=".45"' : ""}>${esc(lab)}</text>`; }).join("")}<circle cx="160" cy="160" r="20" fill="#fff" stroke="#e4dcf3" stroke-width="3"/></svg><div class="gm-wptr"></div></div>`;
+      const chips = pill(`${st.n + 1} / ${N}`) + pill(`⭐ ${st.score}`);
+      if (st.phase === "spin") { page(`${wheel()}<div class="gm-row"><button class="gm-btn pri" data-g="spin">🎡 Zakręć kołem!</button></div>`, chips); return; }
+      const w = st.qs[st.cur];
+      if (!st.opts) { st.mode = st.n % 2 ? "listen" : "pic"; st.opts = shuf([w, ...shuf(ws.filter(x => x.en !== w.en)).slice(0, 3)]); st.tries = 0; }
       const ab = (o, i, inner) => `<button class="gm-it ans gm-c${i}" ${st.mode === "listen" ? 'style="min-height:96px"' : ""} data-g="ans" data-en="${esc(o.en)}"><span class="lt">${"ABCD"[i]}</span>${inner}</button>`;
       page(`${st.mode === "pic" ? `<div class="gm-card" style="min-height:170px;cursor:default">${pic(w)}<div class="pl">Co to jest po angielsku?</div></div><div class="gm-opts">${st.opts.map((o, i) => ab(o, i, esc(o.en))).join("")}</div>`
         : `<div class="gm-card" style="min-height:150px" data-g="say1"><span style="font-size:64px">🔊</span><div class="pl">Posłuchaj i wybierz obrazek</div></div><div class="gm-opts">${st.opts.map((o, i) => ab(o, i, pic(o))).join("")}</div>`}
@@ -714,13 +719,13 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
       st.mist++; st.sel = null; b.classList.add("bad"); setTimeout(draw, 400); return;
     }
     if (type === "quiz") {
-      const w = st.qs[st.q];
-      if (g === "spin") { st.rot += 720 + Math.floor(Math.random() * 360); const wh = el.querySelector(".gm-wheel"); if (wh) wh.style.transform = `rotate(${st.rot}deg)`; b.disabled = true; setTimeout(() => { st.phase = "q"; st.opts = null; draw(); }, 2300); return; }
+      const w = st.qs[st.cur];
+      if (g === "spin") { const N = st.qs.length, seg = 360 / N; const j = st.left[Math.floor(Math.random() * st.left.length)]; const c = (j + .5) * seg + (Math.random() - .5) * seg * .6; const cur = ((st.rot % 360) + 360) % 360; st.rot += 1440 + (((270 - c - cur) % 360) + 360) % 360; st.cur = j; const wh = el.querySelector(".gm-wheel"); if (wh) wh.style.transform = `rotate(${st.rot}deg)`; b.disabled = true; setTimeout(() => { st.phase = "q"; st.opts = null; draw(); }, 3200); return; }
       if (g === "say1") return say(w.en, true);
       if (g === "ans") {
         const m = el.querySelector("[data-msg]");
         if (b.dataset.en === w.en) { b.classList.add("ok"); if (!st.tries) st.score++; m.textContent = st.tries ? "Dobrze!" : "Super! ⭐"; say(w.en); el.querySelectorAll("[data-g=ans]").forEach(x => x.disabled = true);
-          setTimeout(() => { if (st.q + 1 >= st.qs.length) return end(st.score, st.qs.length); st.q++; st.phase = "spin"; st.opts = null; draw(); }, 1300); }
+          setTimeout(() => { st.left = st.left.filter(x => x !== st.cur); st.n++; if (!st.left.length) return end(st.score, st.qs.length); st.phase = "spin"; st.opts = null; draw(); }, 1300); }
         else { st.tries++; b.classList.add("bad"); b.disabled = true; m.textContent = "Spróbuj jeszcze raz!"; }
         return;
       }
