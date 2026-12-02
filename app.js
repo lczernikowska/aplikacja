@@ -2402,7 +2402,7 @@ function renderGame() {
   const v = S.view; const type = v.gameType && v.gameType !== "all" ? v.gameType : v.pick;
   if (!type) { root.innerHTML = frame(gameMenu(v.title)); return; }
   root.innerHTML = frame('<div id="gameBox"></div>');
-  GRY().mount(document.getElementById("gameBox"), { words: v.words, type, title: v.title,
+  GRY().mount(document.getElementById("gameBox"), { words: v.words, type, title: v.title, switchable: S.user.role === "admin" || v.gameType === "all",
     onExit: () => { if (v.gameType === "all" && v.pick) { v.pick = null; render(); } else { S.view = null; render(); } },
     onDone: async res => {
       if (v.aid && S.user.role !== "admin" && !S.preview && !resultFor(v.aid)) {
@@ -2417,7 +2417,7 @@ function renderPublicGame() {
   const top = `<header class="top"><div class="wrap topin solo"><span class="brand"><span class="dot"></span>PEWNY EGZAMIN</span></div></header>`;
   if (!type) { root.innerHTML = `${top}<main class="wrap">${gameMenu(d.t)}</main>`; root.querySelectorAll("[data-act=gamePick]").forEach(b => b.onclick = () => { S.pubPick = b.dataset.type; renderPublicGame(); }); return; }
   root.innerHTML = `${top}<main class="wrap"><div id="gameBox"></div></main>`;
-  GRY().mount(document.getElementById("gameBox"), { words, type, title: d.t, onExit: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); }, onDone: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); } });
+  GRY().mount(document.getElementById("gameBox"), { words, type, title: d.t, switchable: !d.g || d.g === "all", onExit: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); }, onDone: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); } });
 }
 function gameAct(act, el) {
   if (act === "gamePlay") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: gameTitle(g), words: g.words, gameType: el.dataset.type }; render(); window.scrollTo(0, 0); } return true; }
