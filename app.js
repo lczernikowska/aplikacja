@@ -2658,6 +2658,7 @@ async function loadCache(u) {
   const c = await IDB.get(cacheKey(u)); if (!c || c.v !== 1 || c.role !== u.role || !c.data) return false;
   if (Date.now() - c.at > 14 * 864e5) return false;
   S.data = c.data; CACHE_AT = c.at;
+  if (S.data.materials) for (const m of SEED.materials || []) { const cur = S.data.materials[m.id]; if (m.v && (!cur || (cur.v || 0) < m.v)) S.data.materials[m.id] = m; }
   if (u.role === "admin") await syncLocalTests(Object.values(S.data.results || {}), true);
   return true;
 }
