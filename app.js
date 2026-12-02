@@ -307,7 +307,7 @@ async function loadAdmin(light) {
   setTimeout(() => fullTestsCheck().catch(() => {}), 5000);;
   const settingsApp = await B.get("settings", "app").catch(() => null);
   const results0 = results;
-  S.data = { settings: settingsApp || {}, students: by(students), plans: by(plans), tests: by(tests), assignments: by(assignments), results: by(results), planState: by(planState), mathProgress: by(mathProgress), materials: { ...Object.fromEntries((SEED.materials || []).map(m => [m.id, m])), ...by(materials) }, lessons: by(lessons), payments: by(payments), engProgress: by(engProgress) };
+  S.data = { settings: settingsApp || {}, students: by(students), plans: by(plans), tests: by(tests), assignments: by(assignments), results: by(results), planState: by(planState), mathProgress: by(mathProgress), materials: (() => { const fsM = by(materials); const out = { ...Object.fromEntries((SEED.materials || []).map(m => [m.id, m])), ...fsM }; for (const m of SEED.materials || []) if (m.v && (!fsM[m.id] || (fsM[m.id].v || 0) < m.v)) out[m.id] = m; return out; })(), lessons: by(lessons), payments: by(payments), engProgress: by(engProgress) };
   if (TESTS_SYNCED) { await syncLocalTests(results0, true); return; }
   TESTS_SYNCED = true; await syncLocalTests(results0);
   setTimeout(() => trimRemovedResults().then(fixOpenMax).catch(e => console.warn("trim", e)), 8000);
