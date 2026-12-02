@@ -2435,7 +2435,7 @@ function renderPublicGame() {
 }
 function gameAct(act, el) {
   if (act === "gryGrp") { S.gryGrp = el.dataset.k; render(); return true; }
-  if (act === "gameOpen") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: gameTitle(g), words: g.words, gameType: "quiz", setId: g.id }; render(); window.scrollTo(0, 0); } return true; }
+  if (act === "gameOpen") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: gameTitle(g), words: g.words, gameType: gTypes(g.words)[0][0], setId: g.id }; render(); window.scrollTo(0, 0); } return true; }
   if (act === "gamePlay") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: gameTitle(g), words: g.words, gameType: el.dataset.type }; render(); window.scrollTo(0, 0); } return true; }
   if (act === "gamePick") { if (S.view && S.view.type === "game") { S.view.pick = el.dataset.type; render(); } return true; }
   if (act === "gameGive") { const g = gameSet(el.dataset.set); if (g) gameGiveModal(g); return true; }

@@ -939,9 +939,9 @@ field|pole|🌾
 river|rzeka|🏞️`) },
 );
 
-const TYPES = [["fiszki", "Fiszki", "🃏"], ["memory", "Memory", "🧠"], ["dopasuj", "Dopasuj obrazek", "🔗"], ["quiz", "Koło fortuny", "🎡"], ["literki", "Rozsypanka literowa", "🔤"]];
-const TYPES_QA = [["test", "Test", "📝"], ["quiz", "Koło fortuny", "🎡"], ["fiszki", "Fiszki", "🃏"], ["zdania", "Rozsypanka wyrazowa", "🧩"]];
-const ALL_TYPES = [...TYPES, ...TYPES_QA.filter(t => !TYPES.some(x => x[0] === t[0]))];
+const TYPES = [["fiszki", "Fiszki", "🃏"], ["dopasuj", "Dopasuj obrazek", "🔗"], ["literki", "Rozsypanka literowa", "🔤"]];
+const TYPES_QA = [["test", "Test", "📝"], ["fiszki", "Fiszki", "🃏"], ["zdania", "Rozsypanka wyrazowa", "🧩"]];
+const ALL_TYPES = [...TYPES, ...TYPES_QA.filter(t => !TYPES.some(x => x[0] === t[0])), ["memory", "Memory", "🧠"], ["quiz", "Koło fortuny", "🎡"]];
 const isQA = ws => !!(ws && ws.length && ws.every(w => w && w.q));
 const typesFor = ws => isQA(ws) ? TYPES_QA : TYPES;
 const part = w => { const ps = w.q.split(" – "); const i = Math.max(0, ps.findIndex(x => x.includes("___"))); return { ps, i }; };
