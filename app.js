@@ -350,10 +350,10 @@ async function loadStudent(light) {
 }
 
 /* ---------------- ramka ---------------- */
-const ADMIN_TABS = [["dzis", "Dziś"], ["kalendarz", "Kalendarz"], ["uczniowie", "Uczniowie"], ["platnosci", "Płatności"], ["zgory", "Rozliczenie z góry"], ["zadania", "Zadania domowe"], ["maturzysci", "Matura angielski"], ["matematyka", "Matura matematyka"], ["materialy", "Materiały"], ["testy", "Bank testów"], ["notatki", "Notatki"], ["sklep", "Sklep"], ["ustawienia", "Ustawienia"]];
+const ADMIN_TABS = [["dzis", "Dziś"], ["kalendarz", "Kalendarz"], ["uczniowie", "Uczniowie"], ["platnosci", "Płatności"], ["zgory", "Rozliczenie z góry"], ["zadania", "Zadania domowe"], ["maturzysci", "Matura angielski"], ["matematyka", "Matura matematyka"], ["materialy", "Materiały"], ["testy", "Bank testów"], ["gry", "Gry"], ["notatki", "Notatki"], ["sklep", "Sklep"], ["ustawienia", "Ustawienia"]];
 ADMIN_TABS.push(["wplaty", "Ostatnie wpłaty"]);
-const NAV_GROUPS = [["dzis", "Dziś", ["dzis"]], ["kalendarz", "Kalendarz", ["kalendarz"]], ["uczniowie", "Uczniowie", ["uczniowie"]], ["platnosci", "Płatności", ["platnosci", "zgory", "wplaty"]], ["zad", "Zadania i materiały", ["zadania", "materialy", "testy", "notatki", "sklep"]], ["matura", "Matura", ["maturzysci", "matematyka"]], ["ustawienia", "Ustawienia", ["ustawienia"]]];
-const SUB_LABELS = { zadania: "Zadania domowe", materialy: "Materiały", testy: "Bank testów", notatki: "Notatki", sklep: "Sklep", maturzysci: "Angielski", matematyka: "Matematyka" };
+const NAV_GROUPS = [["dzis", "Dziś", ["dzis"]], ["kalendarz", "Kalendarz", ["kalendarz"]], ["uczniowie", "Uczniowie", ["uczniowie"]], ["platnosci", "Płatności", ["platnosci", "zgory", "wplaty"]], ["zad", "Zadania i materiały", ["zadania", "materialy", "testy", "gry", "notatki", "sklep"]], ["matura", "Matura", ["maturzysci", "matematyka"]], ["ustawienia", "Ustawienia", ["ustawienia"]]];
+const SUB_LABELS = { zadania: "Zadania domowe", materialy: "Materiały", testy: "Bank testów", gry: "Gry", notatki: "Notatki", sklep: "Sklep", maturzysci: "Angielski", matematyka: "Matematyka" };
 const groupOf = t => NAV_GROUPS.find(g => g[2].includes(t)) || NAV_GROUPS[0];
 S.lastSub = {};
 function subNav() { const g = groupOf(S.tab); if (g[0] !== "zad" && g[0] !== "matura") return ""; return `<div class="subtabs" role="tablist" style="margin-bottom:4px">${g[2].map(k => `<button data-act="tab" data-k="${k}" aria-selected="${S.tab === k}">${SUB_LABELS[k]}</button>`).join("")}</div>`; }
@@ -428,12 +428,13 @@ function waitChip(a) {
     : d === 0 ? '<span class="chip warn" style="white-space:nowrap">termin dziś</span>' : '<span class="chip">czeka</span>';
 }
 function customCard(a, r, late) {
+  if (a.kind === "game") return `<div class="row" style="align-items:flex-start"><span class="grow"><b>🎮 ${esc(a.title || "Gra")}</b><span class="small muted">${esc(gameTypeLabel(a.gameType))}${r && a.due ? " · termin: " + fmtDate(a.due) : ""}</span></span><button class="btn sm ${r ? "" : "primary"}" data-act="stuGame" data-id="${a.id}">${r ? "Zagraj jeszcze raz" : "Zagraj"}</button>${r ? `<span class="chip ok">${r.max ? `${r.score}/${r.max}` : "zrobione"}</span>` : dueChip(a)}</div>`;
   const pdf = a.kind === "material" ? `<button class="btn sm" data-act="stuOpenMat" data-id="${a.id}">Otwórz</button><button class="btn sm" data-act="stuPdf" data-id="${a.id}">PDF</button>` : "";
   return `<div class="row" style="align-items:flex-start"><span class="grow"><b>${esc(a.title || "Zadanie")}</b>${a.desc ? `<span class="small" style="white-space:pre-wrap;display:block;margin-top:4px">${esc(a.desc)}</span>` : ""}${r && a.due ? `<span class="small muted">termin: ${fmtDate(a.due)}</span>` : ""}</span>
   ${pdf}${r ? '<span class="chip ok">zrobione</span>' : `${dueChip(a)}<button class="btn sm ghost" data-act="doneCustom" data-id="${a.id}" style="white-space:nowrap">☐ Oznacz jako zrobione</button>`}</div>`;
 }
-const ownKind = a => a.kind === "custom" || a.kind === "material";
-const kindLabel = a => a.kind === "custom" ? "zadanie własne" : a.kind === "material" ? (a.atLesson ? "materiał · dany na lekcji" : "materiał (PDF)") : "test";
+const ownKind = a => a.kind === "custom" || a.kind === "material" || a.kind === "game";
+const kindLabel = a => a.kind === "game" ? "gra" : a.kind === "custom" ? "zadanie własne" : a.kind === "material" ? (a.atLesson ? "materiał · dany na lekcji" : "materiał (PDF)") : "test";
 const taskTitle = a => ownKind(a) ? (a.title || "Zadanie własne") : (a.only ? "Poprawa: " : "") + ((S.data.tests[a.testId] || {}).title || a.testId) + (a.only ? ` (${a.only.length} ${plural(a.only.length, "zadanie", "zadania", "zadań")})` : "");
 const splitKey = key => { const i = (key || "").search(/^##\s*Słówka/m); return i < 0 ? "" : key.slice(i); };
 const givenTo = (sid, matId) => Object.values(S.data.assignments || {}).filter(a => a.studentId === sid && a.kind === "material" && a.matId === matId);
@@ -632,6 +633,7 @@ function renderStudent() {
   if (!S.user.studentId) { root.innerHTML = frame(`<div class="notice bad">Twoje konto nie jest jeszcze przypisane do ucznia. Napisz do swojej korepetytorki.</div>`); return; }
   if (S.view && S.view.type === "test") return renderTest();
   if (S.view && S.view.type === "note") return renderNote();
+  if (S.view && S.view.type === "game") return renderGame();
   if (S.stab === "notatki") { root.innerHTML = frame(renderNotatki()); return; }
   if (S.stab === "sklep" && (S.data.me || {}).noShop) S.stab = "zad";
   if (S.stab === "sklep") { root.innerHTML = frame(renderSklep()); return; }
@@ -1543,7 +1545,7 @@ function renderZadania() {
   ${S.showArchZ ? "" : `<form class="panel" id="assignForm" style="display:grid;gap:12px"><h2>Zadaj zadanie</h2>${assignFormHtml(null)}</form>`}
   <section class="panel"><div class="row" style="padding:0;border:0;background:none"><h2 class="grow" style="margin:0">${S.showArchZ ? "Archiwum zadań" : "Wszystkie zadania"}<span class="small muted" style="display:block;font-weight:400">Zadania przenosisz do archiwum sama przyciskiem „do archiwum” – znikają wtedy z listy u Ciebie i u ucznia.</span></h2>${nArchA || S.showArchZ ? `<button class="btn sm ghost" data-act="toggleArchZ">${S.showArchZ ? "← Aktualne zadania" : `Archiwum (${nArchA})`}</button>` : ""}</div>${as.length ? `<div class="tablewrap"><table><thead><tr><th>Uczeń</th><th>Zadanie</th><th>Termin</th><th>Wynik</th><th></th></tr></thead><tbody>
   ${as.map(a => { const r = S.data.results[a.id]; const s = S.data.students[a.studentId]; const cu = ownKind(a);
-    return `<tr class="${r && !cu ? "click" : ""}" ${r && !cu ? `data-act="viewResult" data-id="${a.id}"` : ""}><td>${esc(s ? s.name : "?")}</td><td style="white-space:normal">${esc(taskTitle(a))}${isFuture(a) ? ` <span class="small muted">· uczeń zobaczy od ${esc(fmtDate(a.from))}</span>` : ""}${cu ? ` <span class="chip">${a.kind === "material" ? "materiał" : "własne"}</span>` : ""}</td><td>${ED[a.id] ? `<span title="Termin poprawy (pierwotnie ${esc(fmtDate(a.due))})">${fmtDate(ED[a.id])}</span>` : fmtDate(a.due)}</td><td>${cu ? (r ? `<span class="chip ok" title="${r.by === "teacher" ? "odhaczone przez Ciebie" : "odhaczone przez ucznia"}">zrobione${r.by === "student" ? " (uczeń)" : ""}</span> <button class="btn sm ghost" data-act="undoneCustom" data-id="${a.id}" title="Cofnij odhaczenie">↺ nie zrobione</button>` : `${a.due && a.due < today() ? waitChip(a) + " " : ""}<button class="btn sm" data-act="doneCustom" data-id="${a.id}">Odhacz</button>`) : r ? (resPend(r) ? pendChip(resPend(r)) : `<span class="chip ${pctCls(pct(r.score, r.max))}">${r.score}/${r.max} · ${pct(r.score, r.max)}%</span>`) : waitChip(a)}${redoBadge(a, r)}</td>
+    return `<tr class="${r && !cu ? "click" : ""}" ${r && !cu ? `data-act="viewResult" data-id="${a.id}"` : ""}><td>${esc(s ? s.name : "?")}</td><td style="white-space:normal">${esc(taskTitle(a))}${isFuture(a) ? ` <span class="small muted">· uczeń zobaczy od ${esc(fmtDate(a.from))}</span>` : ""}${cu ? ` <span class="chip">${a.kind === "material" ? "materiał" : a.kind === "game" ? "gra" : "własne"}</span>` : ""}</td><td>${ED[a.id] ? `<span title="Termin poprawy (pierwotnie ${esc(fmtDate(a.due))})">${fmtDate(ED[a.id])}</span>` : fmtDate(a.due)}</td><td>${cu ? (r ? `<span class="chip ok" title="${r.by === "teacher" ? "odhaczone przez Ciebie" : "odhaczone przez ucznia"}">${a.kind === "game" && r.max ? `${r.score}/${r.max}` : "zrobione"}${r.by === "student" && a.kind !== "game" ? " (uczeń)" : ""}</span> <button class="btn sm ghost" data-act="undoneCustom" data-id="${a.id}" title="Cofnij odhaczenie">↺ nie zrobione</button>` : `${a.due && a.due < today() ? waitChip(a) + " " : ""}<button class="btn sm" data-act="doneCustom" data-id="${a.id}">Odhacz</button>`) : r ? (resPend(r) ? pendChip(resPend(r)) : `<span class="chip ${pctCls(pct(r.score, r.max))}">${r.score}/${r.max} · ${pct(r.score, r.max)}%</span>`) : waitChip(a)}${redoBadge(a, r)}</td>
     <td style="white-space:nowrap"><button class="btn sm ghost" data-act="archAssign" data-id="${a.id}" data-v="${isArch(a) ? 0 : 1}">${isArch(a) ? "↩ przywróć" : "do archiwum"}</button>${r ? "" : `<button class="btn sm ghost" data-act="delAssign" data-id="${a.id}">usuń</button>`}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="empty">${S.showArchZ ? "Archiwum jest puste." : "Nic jeszcze nie zadano."}</p>`}</section>`;
 }
 
@@ -2336,11 +2338,94 @@ function render() {
   if (S.view && S.view.type === "test") return renderTest();
   if (S.view && S.view.type === "mat") return renderMat();
   if (S.view && S.view.type === "note") return renderNote();
+  if (S.view && S.view.type === "game") return renderGame();
   const t = S.tab;
   S.lastSub[groupOf(t)[0]] = t;
-  const html = subNav() + (t === "dzis" ? renderDzis() : t === "kalendarz" ? renderKalendarz() : t === "wplaty" ? renderWplaty() : t === "zgory" ? renderZgory() : t === "zadania" ? renderZadania() : t === "testy" ? renderTesty() : t === "notatki" ? renderNotatki() : t === "sklep" ? renderSklep() : t === "uczniowie" ? renderUczniowie() : t === "ustawienia" ? renderUstawienia() : t === "matematyka" ? renderMatematyka() : t === "materialy" ? renderMaterialy() : t === "platnosci" ? renderPlatnosci() : renderMaturzysci());
+  const html = subNav() + (t === "dzis" ? renderDzis() : t === "kalendarz" ? renderKalendarz() : t === "wplaty" ? renderWplaty() : t === "zgory" ? renderZgory() : t === "zadania" ? renderZadania() : t === "testy" ? renderTesty() : t === "gry" ? renderGry() : t === "notatki" ? renderNotatki() : t === "sklep" ? renderSklep() : t === "uczniowie" ? renderUczniowie() : t === "ustawienia" ? renderUstawienia() : t === "matematyka" ? renderMatematyka() : t === "materialy" ? renderMaterialy() : t === "platnosci" ? renderPlatnosci() : renderMaturzysci());
   root.innerHTML = frame(html);
-  applyFilter("testy"); applyFilter("mat"); applyFilter("ucz"); wireKind(root);
+  applyFilter("testy"); applyFilter("mat"); applyFilter("ucz"); applyFilter("gry"); wireKind(root);
+}
+
+/* ---------------- gry (klasy 1–4) ---------------- */
+const GRY = () => window.PE_GRY || { SETS: [], TYPES: [], mount() { } };
+const gameTypeLabel = t => t === "all" || !t ? "wszystkie gry – uczeń wybiera" : ((GRY().TYPES.find(x => x[0] === t) || [])[1] || t);
+let GAMES_OWN = null, GAMES_LOADING = false;
+async function loadOwnGames() { if (GAMES_OWN || GAMES_LOADING) return; GAMES_LOADING = true; try { const d = await B.get("settings", "games").catch(() => null); GAMES_OWN = (d && d.sets) || {}; } finally { GAMES_LOADING = false; } if (S.tab === "gry" && !S.view) render(); }
+const allGameSets = () => [...Object.values(GAMES_OWN || {}).sort((a, b) => (a.title || "").localeCompare(b.title || "", "pl")).map(x => ({ ...x, own: true })), ...GRY().SETS];
+const gameSet = id => allGameSets().find(x => x.id === id);
+function renderGry() {
+  if (!GAMES_OWN) loadOwnGames();
+  const sets = allGameSets(); const own = sets.filter(x => x.own), ready = sets.filter(x => !x.own);
+  const row = g => `<div class="row" style="align-items:center;flex-wrap:wrap"><span class="grow"><b>${esc(g.title)}</b><span class="small muted" style="display:block">${g.words.slice(0, 8).map(w => esc(w.pic || "")).join(" ")} · ${g.words.length} ${plural(g.words.length, "słówko", "słówka", "słówek")}</span></span>
+    <span style="display:flex;gap:6px;flex-wrap:wrap">${GRY().TYPES.map(([k, l, ic]) => `<button class="btn sm ghost" data-act="gamePlay" data-set="${esc(g.id)}" data-type="${k}" title="${esc(l)}">${ic} ${esc(l)}</button>`).join("")}
+    <button class="btn sm mustard" data-act="gameGive" data-set="${esc(g.id)}">Zadaj</button><button class="btn sm" data-act="gameLink" data-set="${esc(g.id)}">Link</button>${g.own ? `<button class="btn sm ghost" data-act="gameEdit" data-set="${esc(g.id)}">Edytuj</button><button class="btn sm ghost" data-act="gameDel" data-set="${esc(g.id)}">Usuń</button>` : ""}</span></div>`;
+  return `<div class="head"><div><p class="eyebrow">Angielski dla klas 1–4</p><h1>Gry</h1></div><div class="acts"><button class="btn primary" data-act="gameNew">+ Nowy zestaw</button></div></div>
+  <p class="small muted" style="margin:0 0 12px">Fiszki, memory, dopasuj obrazek, koło fortuny i rozsypanka literowa. Każde słowo dziecko może odsłuchać (🔊). Kliknij grę, żeby zagrać i zobaczyć, jak wygląda. „Zadaj” dodaje grę do zadań ucznia, „Link” daje link do gry bez logowania (np. dla rodzica).</p>
+  ${searchBox("gry", "np. animals, kolory, food")}
+  ${GAMES_OWN === null ? '<p class="small muted">Wczytuję Twoje zestawy…</p>' : own.length ? `<section class="list"><h2>Twoje zestawy</h2>${own.map(g => `<div data-s-gry="${esc(norm(g.title + " " + g.words.map(w => w.en + " " + w.pl).join(" ")))}">${row(g)}</div>`).join("")}</section>` : ""}
+  <section class="list"><h2>Gotowe zestawy</h2>${ready.map(g => `<div data-s-gry="${esc(norm(g.title + " " + g.words.map(w => w.en + " " + w.pl).join(" ")))}">${row(g)}</div>`).join("")}</section>`;
+}
+function parseWords(txt) {
+  return String(txt || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/\s*[|;\t]\s*|\s+[–-]\s+/).map(x => x.trim()); return { en: p[0] || "", pl: p[1] || "", pic: p[2] || "" }; }).filter(w => w.en);
+}
+function gameSetModal(g) {
+  openModal({ title: g ? "Edytuj zestaw" : "Nowy zestaw słówek", submit: "Zapisz", body: `<label class="f">Nazwa<input name="title" required value="${esc(g ? g.title : "")}" placeholder="np. My classroom – moja klasa"></label>
+  <label class="f">Słówka (jedno w linii: angielski | polski | emoji)<textarea name="words" rows="10" placeholder="cat | kot | 🐱&#10;dog | pies | 🐶&#10;window | okno | 🪟">${esc(g ? g.words.map(w => [w.en, w.pl, w.pic].filter((x, i) => x || i < 2).join(" | ")).join("\n") : "")}</textarea></label>
+  <p class="small muted">Emoji dodasz z klawiatury telefonu albo skrótem Win + . (kropka) na komputerze. Bez emoji gra pokaże polskie słowo. Najlepiej 6–12 słówek.</p>`,
+    onSubmit: async fd => { const title = String(fd.get("title") || "").trim(), words = parseWords(fd.get("words")); if (!title) { toast("Wpisz nazwę."); return false; } if (words.length < 4) { toast("Dodaj co najmniej 4 słówka."); return false; }
+      const id = g ? g.id : "w-" + rid(); const sets = { ...(GAMES_OWN || {}), [id]: { id, title, words } }; await B.set("settings", "games", { sets }); GAMES_OWN = sets; toast("Zapisane"); render(); return true; } });
+}
+function gameTypeSelect(name = "gtype") { return `<label class="f">Gra<select name="${name}"><option value="all">Wszystkie gry – uczeń wybiera</option>${GRY().TYPES.map(([k, l, ic]) => `<option value="${k}">${ic} ${esc(l)}</option>`).join("")}</select></label>`; }
+function gameGiveModal(g) {
+  openModal({ title: `Zadaj grę: ${g.title}`, submit: "Zadaj", body: `<label class="f">Uczeń<select name="sid" required><option value="">Wybierz ucznia…</option>${activeStudents().map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
+  <details><summary class="small" style="cursor:pointer">+ Zadaj też innym uczniom</summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px">${activeStudents().map(s => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="sids" value="${s.id}">${esc(s.name)}</label>`).join("")}</div></details>
+  ${gameTypeSelect()}
+  <label class="f">Termin wykonania<input type="date" name="due" value="${weekAhead()}" data-due></label>
+  <div class="acts"><span class="small muted">Termin:</span><button type="button" class="btn sm ghost" data-due-set="next">do następnej lekcji</button><button type="button" class="btn sm ghost" data-due-set="week">za tydzień</button><button type="button" class="btn sm ghost" data-due-set="none">bez terminu</button><span class="small muted" data-due-info></span></div>`,
+    onMount: (f, ov) => wireDue(ov),
+    onSubmit: async fd => { const sids = [...new Set([String(fd.get("sid") || ""), ...fd.getAll("sids")].filter(Boolean))]; if (!sids.length) { toast("Wybierz ucznia."); return false; }
+      const gt = String(fd.get("gtype") || "all"), due = String(fd.get("due") || "");
+      for (const sid of sids) { const id = rid(); const a = { studentId: sid, kind: "game", title: g.title, setId: g.id, gameType: gt, words: g.words, due, createdAt: new Date().toISOString() }; await B.set("assignments", id, a); S.data.assignments[id] = { id, ...a }; }
+      toast(`Zadane: ${sids.map(sName).join(", ")}`); return true; } });
+}
+function gameLinkModal(g) {
+  const link = gt => APP_URL + "#gra=" + GRY().enc({ t: g.title, g: gt, w: g.words.map(w => [w.en, w.pl, w.pic]) });
+  openModal({ title: `Link do gry: ${g.title}`, body: `${gameTypeSelect()}<label class="f">Link (działa bez logowania)<textarea rows="3" readonly data-glink style="font-size:12px">${esc(link("all"))}</textarea></label><p class="small muted">Wyślij link uczniowi lub rodzicowi. Wynik z gry przez link nie zapisuje się w aplikacji – jeśli chcesz widzieć wynik, użyj „Zadaj”.</p>`,
+    foot: `<button type="button" class="btn primary" data-gcopy>Kopiuj link</button>`,
+    onMount: f => { const ta = f.querySelector("[data-glink]"), sel = f.querySelector("[name=gtype]"); sel.addEventListener("change", () => { ta.value = link(sel.value); }); f.querySelector("[data-gcopy]").addEventListener("click", () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("Skopiowano link"), () => { ta.select(); toast("Zaznaczone – skopiuj Ctrl+C"); }); }); } });
+}
+function gameMenu(title) { return `<div class="head"><div>${S.user ? `<button class="btn sm ghost" data-act="${S.pubGame ? "" : "back"}" style="justify-self:start">← Wróć</button>` : ""}<p class="eyebrow">Wybierz grę</p><h1>${esc(title || "Gry")}</h1></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">${GRY().TYPES.map(([k, l, ic]) => `<button class="panel" data-act="gamePick" data-type="${k}" style="cursor:pointer;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--line)"><span style="font-size:44px;display:block">${ic}</span>${esc(l)}</button>`).join("")}</div>`; }
+function renderGame() {
+  const v = S.view; const type = v.gameType && v.gameType !== "all" ? v.gameType : v.pick;
+  if (!type) { root.innerHTML = frame(gameMenu(v.title)); return; }
+  root.innerHTML = frame('<div id="gameBox"></div>');
+  GRY().mount(document.getElementById("gameBox"), { words: v.words, type, title: v.title,
+    onExit: () => { if (v.gameType === "all" && v.pick) { v.pick = null; render(); } else { S.view = null; render(); } },
+    onDone: async res => {
+      if (v.aid && S.user.role !== "admin" && !S.preview && !resultFor(v.aid)) {
+        const r = { assignmentId: v.aid, studentId: S.user.studentId, kind: "game", gameType: type, score: res.score, max: res.max, note: res.note || "", doneAt: new Date().toISOString(), by: "student" };
+        try { await B.set("results", v.aid, r); S.data.results[v.aid] = r; toast("Super! Wynik zapisany ⭐"); } catch (e) { toast(errMsg(e)); }
+      }
+      S.view = null; render();
+    } });
+}
+function renderPublicGame() {
+  const d = S.pubGame; const words = (d.w || []).map(([en, pl, pic]) => ({ en, pl, pic })); const type = d.g && d.g !== "all" ? d.g : S.pubPick;
+  const top = `<header class="top"><div class="wrap topin solo"><span class="brand"><span class="dot"></span>PEWNY EGZAMIN</span></div></header>`;
+  if (!type) { root.innerHTML = `${top}<main class="wrap">${gameMenu(d.t)}</main>`; root.querySelectorAll("[data-act=gamePick]").forEach(b => b.onclick = () => { S.pubPick = b.dataset.type; renderPublicGame(); }); return; }
+  root.innerHTML = `${top}<main class="wrap"><div id="gameBox"></div></main>`;
+  GRY().mount(document.getElementById("gameBox"), { words, type, title: d.t, onExit: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); }, onDone: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); } });
+}
+function gameAct(act, el) {
+  if (act === "gamePlay") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: g.title, words: g.words, gameType: el.dataset.type }; render(); window.scrollTo(0, 0); } return true; }
+  if (act === "gamePick") { if (S.view && S.view.type === "game") { S.view.pick = el.dataset.type; render(); } return true; }
+  if (act === "gameGive") { const g = gameSet(el.dataset.set); if (g) gameGiveModal(g); return true; }
+  if (act === "gameLink") { const g = gameSet(el.dataset.set); if (g) gameLinkModal(g); return true; }
+  if (act === "gameNew") { gameSetModal(null); return true; }
+  if (act === "gameEdit") { const g = gameSet(el.dataset.set); if (g) gameSetModal(g); return true; }
+  if (act === "gameDel") { const g = gameSet(el.dataset.set); if (!g) return true; ask(`Usunąć zestaw „${g.title}”? Zadane już gry u uczniów zostaną.`, "Usuń").then(async ok => { if (!ok) return; const sets = { ...GAMES_OWN }; delete sets[g.id]; await B.set("settings", "games", { sets }); GAMES_OWN = sets; toast("Usunięto"); render(); }); return true; }
+  return false;
 }
 
 /* ---------------- akcje ---------------- */
@@ -2391,6 +2476,8 @@ root.addEventListener("click", async e => {
     else if (act === "giveTest") { giveTestModal(el.dataset.id); }
     else if (act === "giveMat") { giveMatModal(S.data.materials[S.view.id]); }
     else if (act === "stOpen") { studentModal(S.data.students[el.dataset.id]); }
+    else if (act === "stuGame") { const a = S.data.assignments[el.dataset.id]; if (a) { S.view = { type: "game", title: a.title, words: a.words || [], gameType: a.gameType || "all", aid: a.id }; render(); window.scrollTo(0, 0); } }
+    else if (gameAct(act, el)) { }
     else if (act === "stuOpenMat") { const a = S.data.assignments[el.dataset.id]; if (a) showMaterial(a); }
     else if (act === "stuPdf") { const a = S.data.assignments[el.dataset.id]; if (a) printDoc({ title: a.title, category: a.category, body: a.body, extra: a.vocab ? `<div class="pbreak md">${md(a.vocab)}</div>` : "" }); }
     else if (act === "undoneCustom") { if (!(await ask("Oznaczyć to zadanie jako NIE zrobione? Wróci do listy „Do zrobienia” u ucznia.", "Tak, cofnij"))) return; await B.del("results", el.dataset.id); delete S.data.results[el.dataset.id]; toast("Cofnięto – zadanie znów do zrobienia"); render(); }
@@ -2667,6 +2754,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("pagehide", () => saveCache(true));
 /* ---------------- start ---------------- */
 (async () => {
+  if (location.hash.startsWith("#gra=")) { try { const d = window.PE_GRY.dec(location.hash.slice(5)); S.pubGame = d; renderPublicGame(); } catch (e) { root.innerHTML = `<div class="wrap"><div class="notice bad" style="margin-top:40px">Ten link do gry jest niepełny. Poproś o nowy link.</div></div>`; } return; }
   try { B = withUndo(DEMO ? demoBackend() : await fbBackend()); }
   catch (e) { root.innerHTML = `<div class="wrap"><div class="notice bad" style="margin-top:40px">Nie udało się połączyć z Firebase. Sprawdź plik config.js. (${esc(e.message)})</div></div>`; return; }
   B.onAuth(async u => {
