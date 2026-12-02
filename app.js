@@ -2349,7 +2349,9 @@ function render() {
 
 /* ---------------- gry (klasy 1–4) ---------------- */
 const GRY = () => window.PE_GRY || { SETS: [], TYPES: [], mount() { } };
-const gameTypeLabel = t => t === "all" || !t ? "wszystkie gry – uczeń wybiera" : ((GRY().TYPES.find(x => x[0] === t) || [])[1] || t);
+const gTypes = words => GRY().typesFor ? GRY().typesFor(words) : GRY().TYPES;
+const gQA = words => !!(GRY().isQA && GRY().isQA(words));
+const gameTypeLabel = t => t === "all" || !t ? "wszystkie gry – uczeń wybiera" : (((GRY().ALL_TYPES || GRY().TYPES).find(x => x[0] === t) || [])[1] || t);
 let GAMES_OWN = null, GAMES_LOADING = false;
 async function loadOwnGames() { if (GAMES_OWN || GAMES_LOADING) return; GAMES_LOADING = true; try { const d = await B.get("settings", "games").catch(() => null); GAMES_OWN = (d && d.sets) || {}; } finally { GAMES_LOADING = false; } if (S.tab === "gry" && !S.view) render(); }
 const allGameSets = () => [...Object.values(GAMES_OWN || {}).sort((a, b) => (a.title || "").localeCompare(b.title || "", "pl")).map(x => ({ ...x, own: true })), ...GRY().SETS];
@@ -2362,15 +2364,15 @@ function gameThumb(g, i) {
   const isE = p => p && !/^[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9 ]+$/.test(p);
   return `<div style="aspect-ratio:4/3;border-radius:12px;background:${bgs[i % bgs.length]};display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;box-sizing:border-box">${em.map((w, k) => `<span style="background:${(k + i) % 3 === 1 ? "#fff" : cols[(k + i) % cols.length]};border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:${isE(w.pic) ? "30px" : "12px"};font-weight:800;color:${(k + i) % 3 === 1 ? "#5b2fb0" : "#fff"};box-shadow:0 3px 0 rgba(0,0,0,.18);overflow:hidden;text-align:center;padding:2px;line-height:1.1">${esc(isE(w.pic) ? w.pic : (w.pic || w.en))}</span>`).join("")}</div>`;
 }
-const GRY_GROUPS = [["", "Wszystkie"], ["own", "Twoje"], ["Bugs Team 1", "Bugs Team 1"], ["Bugs Team 2", "Bugs Team 2"], ["Bugs Team 3", "Bugs Team 3"], ["tem", "Tematy"]];
+const GRY_GROUPS = [["", "Wszystkie"], ["own", "Twoje"], ["Klasa 1", "Klasa 1"], ["Klasa 2", "Klasa 2"], ["Klasa 3", "Klasa 3"], ["Klasa 4", "Klasa 4"], ["Bugs Team 1", "Bugs Team 1"], ["Bugs Team 2", "Bugs Team 2"], ["Bugs Team 3", "Bugs Team 3"], ["tem", "Tematy"]];
 function renderGry() {
   if (!GAMES_OWN) loadOwnGames();
   const grp = S.gryGrp || "";
   const sets = allGameSets().filter(g => !grp || (grp === "own" ? g.own : grp === "tem" ? !g.own && !g.grp : g.grp === grp));
-  const lvl = g => g.grp === "Bugs Team 1" ? "Kl. 1" : g.grp === "Bugs Team 2" ? "Kl. 2" : g.grp === "Bugs Team 3" ? "Kl. 3" : g.own ? "Twój zestaw" : "Kl. 1–4";
-  const card = (g, i) => `<div class="gcard" data-s-gry="${esc(norm((g.grp || "") + " " + g.title + " " + g.words.map(w => w.en + " " + w.pl).join(" ")))}">
+  const lvl = g => /^Klasa \d/.test(g.grp || "") ? "Kl. " + g.grp.slice(6) : g.grp === "Bugs Team 1" ? "Kl. 1" : g.grp === "Bugs Team 2" ? "Kl. 2" : g.grp === "Bugs Team 3" ? "Kl. 3" : g.own ? "Twój zestaw" : "Kl. 1–4";
+  const card = (g, i) => `<div class="gcard" data-s-gry="${esc(norm((g.grp || "") + " " + g.title + " " + g.words.map(w => w.en + " " + w.pl + " " + (w.q || "")).join(" ")))}">
     <button class="gcard-b" data-act="gameOpen" data-set="${esc(g.id)}">${gameThumb(g, i)}<span class="gcard-t">${esc(g.title)}</span></button>
-    <span class="small muted">${g.words.length} ${plural(g.words.length, "słówko", "słówka", "słówek")}${g.grp ? " · " + esc(g.grp) : ""}</span>
+    <span class="small muted">${g.words.length} ${gQA(g.words) ? plural(g.words.length, "pytanie", "pytania", "pytań") + " · zdania" : plural(g.words.length, "słówko", "słówka", "słówek")}${g.grp ? " · " + esc(g.grp) : ""}</span>
     <span class="gcard-tags"><span>${esc(lvl(g))}</span><span>Angielski</span>${g.own ? `<button class="btn sm ghost" data-act="gameEdit" data-set="${esc(g.id)}">Edytuj</button><button class="btn sm ghost" data-act="gameDel" data-set="${esc(g.id)}">Usuń</button>` : ""}</span></div>`;
   return `<style>.ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}.gcard{display:flex;flex-direction:column;gap:6px}.gcard-b{border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:8px;font-family:inherit;transition:box-shadow .15s,transform .15s}.gcard-b:hover{box-shadow:0 6px 18px rgba(60,30,120,.15);transform:translateY(-2px)}.gcard-t{font-size:17px;font-weight:700;color:var(--accent);line-height:1.25;padding:0 4px 4px}.gcard-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.gcard-tags>span{border:1px solid var(--line);border-radius:6px;padding:2px 8px;font-size:13px}</style>
   <div class="head"><div><p class="eyebrow">Angielski dla klas 1–4</p><h1>Gry</h1></div><div class="acts"><button class="btn primary" data-act="gameNew">+ Nowy zestaw</button></div></div>
@@ -2388,11 +2390,11 @@ function gameSetModal(g) {
     onSubmit: async fd => { const title = String(fd.get("title") || "").trim(), words = parseWords(fd.get("words")); if (!title) { toast("Wpisz nazwę."); return false; } if (words.length < 4) { toast("Dodaj co najmniej 4 słówka."); return false; }
       const id = g ? g.id : "w-" + rid(); const sets = { ...(GAMES_OWN || {}), [id]: { id, title, words } }; await B.set("settings", "games", { sets }); GAMES_OWN = sets; toast("Zapisane"); render(); return true; } });
 }
-function gameTypeSelect(name = "gtype") { return `<label class="f">Gra<select name="${name}"><option value="all">Wszystkie gry – uczeń wybiera</option>${GRY().TYPES.map(([k, l, ic]) => `<option value="${k}">${ic} ${esc(l)}</option>`).join("")}</select></label>`; }
+function gameTypeSelect(name = "gtype", words) { return `<label class="f">Gra<select name="${name}"><option value="all">Wszystkie gry – uczeń wybiera</option>${gTypes(words).map(([k, l, ic]) => `<option value="${k}">${ic} ${esc(l)}</option>`).join("")}</select></label>`; }
 function gameGiveModal(g) {
   openModal({ title: `Zadaj grę: ${gameTitle(g)}`, submit: "Zadaj", body: `<label class="f">Uczeń<select name="sid" required><option value="">Wybierz ucznia…</option>${activeStudents().map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
   <details><summary class="small" style="cursor:pointer">+ Zadaj też innym uczniom</summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px">${activeStudents().map(s => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="sids" value="${s.id}">${esc(s.name)}</label>`).join("")}</div></details>
-  ${gameTypeSelect()}
+  ${gameTypeSelect("gtype", g.words)}
   <label class="f">Termin wykonania<input type="date" name="due" value="${weekAhead()}" data-due></label>
   <div class="acts"><span class="small muted">Termin:</span><button type="button" class="btn sm ghost" data-due-set="next">do następnej lekcji</button><button type="button" class="btn sm ghost" data-due-set="week">za tydzień</button><button type="button" class="btn sm ghost" data-due-set="none">bez terminu</button><span class="small muted" data-due-info></span></div>`,
     onMount: (f, ov) => wireDue(ov),
@@ -2402,16 +2404,16 @@ function gameGiveModal(g) {
       toast(`Zadane: ${sids.map(sName).join(", ")}`); return true; } });
 }
 function gameLinkModal(g) {
-  const link = gt => APP_URL + "#gra=" + GRY().enc({ t: gameTitle(g), g: gt, w: g.words.map(w => [w.en, w.pl, w.pic]) });
-  openModal({ title: `Link do gry: ${gameTitle(g)}`, body: `${gameTypeSelect()}<label class="f">Link (działa bez logowania)<textarea rows="3" readonly data-glink style="font-size:12px">${esc(link("all"))}</textarea></label><p class="small muted">Wyślij link uczniowi lub rodzicowi. Wynik z gry przez link nie zapisuje się w aplikacji – jeśli chcesz widzieć wynik, użyj „Zadaj”.</p>`,
+  const link = gt => APP_URL + "#gra=" + GRY().enc({ t: gameTitle(g), g: gt, w: g.words.map(w => w.q ? [w.en, w.pl, w.pic, w.q, w.x] : [w.en, w.pl, w.pic]) });
+  openModal({ title: `Link do gry: ${gameTitle(g)}`, body: `${gameTypeSelect("gtype", g.words)}<label class="f">Link (działa bez logowania)<textarea rows="3" readonly data-glink style="font-size:12px">${esc(link("all"))}</textarea></label><p class="small muted">Wyślij link uczniowi lub rodzicowi. Wynik z gry przez link nie zapisuje się w aplikacji – jeśli chcesz widzieć wynik, użyj „Zadaj”.</p>`,
     foot: `<button type="button" class="btn primary" data-gcopy>Kopiuj link</button>`,
     onMount: f => { const ta = f.querySelector("[data-glink]"), sel = f.querySelector("[name=gtype]"); sel.addEventListener("change", () => { ta.value = link(sel.value); }); f.querySelector("[data-gcopy]").addEventListener("click", () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("Skopiowano link"), () => { ta.select(); toast("Zaznaczone – skopiuj Ctrl+C"); }); }); } });
 }
-function gameMenu(title) { return `<div class="head"><div>${S.user ? `<button class="btn sm ghost" data-act="${S.pubGame ? "" : "back"}" style="justify-self:start">← Wróć</button>` : ""}<p class="eyebrow">Wybierz grę</p><h1>${esc(title || "Gry")}</h1></div></div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">${GRY().TYPES.map(([k, l, ic]) => `<button class="panel" data-act="gamePick" data-type="${k}" style="cursor:pointer;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--line)"><span style="font-size:44px;display:block">${ic}</span>${esc(l)}</button>`).join("")}</div>`; }
+function gameMenu(title, words) { return `<div class="head"><div>${S.user ? `<button class="btn sm ghost" data-act="${S.pubGame ? "" : "back"}" style="justify-self:start">← Wróć</button>` : ""}<p class="eyebrow">Wybierz grę</p><h1>${esc(title || "Gry")}</h1></div></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">${gTypes(words).map(([k, l, ic]) => `<button class="panel" data-act="gamePick" data-type="${k}" style="cursor:pointer;text-align:center;font-size:18px;font-weight:700;border:2px solid var(--line)"><span style="font-size:44px;display:block">${ic}</span>${esc(l)}</button>`).join("")}</div>`; }
 function renderGame() {
   const v = S.view; const type = v.gameType && v.gameType !== "all" ? v.gameType : v.pick;
-  if (!type) { root.innerHTML = frame(gameMenu(v.title)); return; }
+  if (!type) { root.innerHTML = frame(gameMenu(v.title, v.words)); return; }
   const g = v.setId && S.user.role === "admin" ? gameSet(v.setId) : null;
   root.innerHTML = frame(`${g ? `<div class="acts" style="margin:0 0 12px"><button class="btn sm ghost" data-act="back">← Wszystkie gry</button><span class="grow"></span><button class="btn sm mustard" data-act="gameGive" data-set="${esc(g.id)}">Zadaj uczniowi</button><button class="btn sm" data-act="gameLink" data-set="${esc(g.id)}">Link</button>${g.own ? `<button class="btn sm ghost" data-act="gameEdit" data-set="${esc(g.id)}">Edytuj słówka</button>` : ""}</div>` : ""}<div id="gameBox"></div>`);
   GRY().mount(document.getElementById("gameBox"), { words: v.words, type, title: v.title, switchable: S.user.role === "admin" || v.gameType === "all",
@@ -2425,9 +2427,9 @@ function renderGame() {
     } });
 }
 function renderPublicGame() {
-  const d = S.pubGame; const words = (d.w || []).map(([en, pl, pic]) => ({ en, pl, pic })); const type = d.g && d.g !== "all" ? d.g : S.pubPick;
+  const d = S.pubGame; const words = (d.w || []).map(([en, pl, pic, q, x]) => q ? { en, pl, pic, q, x: x || [] } : { en, pl, pic }); const type = d.g && d.g !== "all" ? d.g : S.pubPick;
   const top = `<header class="top"><div class="wrap topin solo"><span class="brand"><span class="dot"></span>PEWNY EGZAMIN</span></div></header>`;
-  if (!type) { root.innerHTML = `${top}<main class="wrap">${gameMenu(d.t)}</main>`; root.querySelectorAll("[data-act=gamePick]").forEach(b => b.onclick = () => { S.pubPick = b.dataset.type; renderPublicGame(); }); return; }
+  if (!type) { root.innerHTML = `${top}<main class="wrap">${gameMenu(d.t, words)}</main>`; root.querySelectorAll("[data-act=gamePick]").forEach(b => b.onclick = () => { S.pubPick = b.dataset.type; renderPublicGame(); }); return; }
   root.innerHTML = `${top}<main class="wrap"><div id="gameBox"></div></main>`;
   GRY().mount(document.getElementById("gameBox"), { words, type, title: d.t, switchable: !d.g || d.g === "all", onExit: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); }, onDone: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); } });
 }

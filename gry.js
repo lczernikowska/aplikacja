@@ -545,7 +545,408 @@ egg|jajko|🥚
 pan|patelnia|🍳
 bowl|miska|🥣`) }
 );
+const Q = s => s.trim().split("\n").map(l => { const [q, a, x, pl, pic] = l.split("|").map(t => t.trim()); return { en: a, pl: pl || "", pic: pic || "", q, x: (x || "").split("/").map(t => t.trim()).filter(Boolean) }; });
+SETS.push(
+  { id: "k1-01", grp: "Klasa 1", title: "Hello! – powitania", words: W(`hello|cześć|👋
+goodbye|do widzenia|🙋
+good morning|dzień dobry|🌅
+good night|dobranoc|🌙
+thank you|dziękuję|🙏
+please|proszę|🥺
+sorry|przepraszam|😔
+yes|tak|👍
+no|nie|👎`) },
+  { id: "k1-02", grp: "Klasa 1", title: "Classroom commands – polecenia", words: W(`stand up|wstań|🧍
+sit down|usiądź|🪑
+open your book|otwórz książkę|📖
+close your book|zamknij książkę|📕
+listen|słuchaj|👂
+look|patrz|👀
+draw|rysuj|✏️
+colour|koloruj|🖍️
+point|wskaż|👉
+be quiet|bądź cicho|🤫`) },
+  { id: "k1-03", grp: "Klasa 1", title: "Shapes – kształty", words: W(`circle|koło|⚪
+square|kwadrat|🟥
+triangle|trójkąt|🔺
+rectangle|prostokąt|▬
+star|gwiazda|⭐
+heart|serce|❤️
+diamond|romb|🔷
+oval|owal|🥚`) },
+  { id: "k1-04", grp: "Klasa 1", title: "My face – moja twarz", words: W(`face|twarz|🙂
+eyes|oczy|👀
+nose|nos|👃
+mouth|usta|👄
+ears|uszy|👂
+hair|włosy|💇
+teeth|zęby|🦷
+tongue|język|👅`) },
+  { id: "k1-05", grp: "Klasa 1", title: "Birthday party – urodziny", words: W(`cake|tort|🎂
+balloon|balon|🎈
+present|prezent|🎁
+candle|świeczka|🕯️
+party hat|czapeczka|🥳
+card|kartka|💌
+sweets|cukierki|🍬
+ice cream|lody|🍦
+juice|sok|🧃`) },
+  { id: "k1-06", grp: "Klasa 1", title: "In the garden – w ogrodzie", words: W(`flower|kwiat|🌸
+tree|drzewo|🌳
+grass|trawa|🌱
+bee|pszczoła|🐝
+butterfly|motyl|🦋
+ladybird|biedronka|🐞
+bird|ptak|🐦
+snail|ślimak|🐌
+worm|dżdżownica|🪱
+sun|słońce|☀️`) },
+  { id: "k1-07", grp: "Klasa 1", title: "Sea animals – zwierzęta morskie", words: W(`fish|ryba|🐟
+shark|rekin|🦈
+octopus|ośmiornica|🐙
+crab|krab|🦀
+whale|wieloryb|🐳
+dolphin|delfin|🐬
+turtle|żółw|🐢
+jellyfish|meduza|🪼
+seal|foka|🦭`) },
+  { id: "k1-08", grp: "Klasa 1", title: "Vegetables – warzywa", words: W(`carrot|marchewka|🥕
+potato|ziemniak|🥔
+tomato|pomidor|🍅
+cucumber|ogórek|🥒
+pepper|papryka|🫑
+onion|cebula|🧅
+corn|kukurydza|🌽
+broccoli|brokuł|🥦
+mushroom|grzyb|🍄
+peas|groszek|🫛`) },
+  { id: "k1-09", grp: "Klasa 1", title: "Easter – Wielkanoc", words: W(`egg|jajko|🥚
+bunny|zajączek|🐰
+chick|kurczaczek|🐣
+basket|koszyczek|🧺
+chocolate|czekolada|🍫
+lamb|baranek|🐑
+tulip|tulipan|🌷
+cake|ciasto|🍰`) },
+  { id: "k1-10", grp: "Klasa 1", title: "Opposites – przeciwieństwa", words: W(`big|duży|🐘
+small|mały|🐭
+hot|gorący|🔥
+cold|zimny|🧊
+happy|wesoły|😀
+sad|smutny|😢
+fast|szybki|🐆
+slow|wolny|🐢
+tall|wysoki|🦒
+wet|mokry|💦`) },
+
+  { id: "k2-01", grp: "Klasa 2", title: "Numbers 11–20 – liczby", words: W(`eleven|jedenaście|11
+twelve|dwanaście|12
+thirteen|trzynaście|13
+fourteen|czternaście|14
+fifteen|piętnaście|15
+sixteen|szesnaście|16
+seventeen|siedemnaście|17
+eighteen|osiemnaście|18
+nineteen|dziewiętnaście|19
+twenty|dwadzieścia|20`) },
+  { id: "k2-02", grp: "Klasa 2", title: "Months – miesiące", words: W(`January|styczeń|☃️
+February|luty|💝
+March|marzec|🌱
+April|kwiecień|🌧️
+May|maj|🌷
+June|czerwiec|🍓
+July|lipiec|☀️
+August|sierpień|🏖️
+September|wrzesień|🎒
+October|październik|🍁
+November|listopad|🌫️
+December|grudzień|🎄`) },
+  { id: "k2-03", grp: "Klasa 2", title: "Furniture – meble i dom", words: W(`bed|łóżko|🛏️
+chair|krzesło|🪑
+sofa|kanapa|🛋️
+lamp|lampa|💡
+door|drzwi|🚪
+window|okno|🪟
+mirror|lustro|🪞
+bath|wanna|🛁
+shower|prysznic|🚿
+toilet|toaleta|🚽`) },
+  { id: "k2-04", grp: "Klasa 2", title: "In town – w mieście", words: W(`shop|sklep|🏪
+school|szkoła|🏫
+hospital|szpital|🏥
+park|park|🏞️
+zoo|zoo|🦓
+cinema|kino|🎬
+library|biblioteka|📚
+bank|bank|🏦
+post office|poczta|🏤
+café|kawiarnia|☕`) },
+  { id: "k2-05", grp: "Klasa 2", title: "Hobbies – co lubię robić", words: W(`read|czytać|📖
+swim|pływać|🏊
+dance|tańczyć|💃
+sing|śpiewać|🎤
+paint|malować|🎨
+play the guitar|grać na gitarze|🎸
+ride a bike|jeździć na rowerze|🚲
+cook|gotować|🍳
+play computer games|grać w gry komputerowe|🎮
+watch TV|oglądać telewizję|📺`) },
+  { id: "k2-06", grp: "Klasa 2", title: "Breakfast – śniadanie", words: W(`bread|chleb|🍞
+butter|masło|🧈
+cheese|ser|🧀
+egg|jajko|🍳
+milk|mleko|🥛
+tea|herbata|🍵
+cereal|płatki|🥣
+honey|miód|🍯
+sandwich|kanapka|🥪
+pancakes|naleśniki|🥞`) },
+  { id: "k2-07", grp: "Klasa 2", title: "Music – instrumenty", words: W(`guitar|gitara|🎸
+piano|pianino|🎹
+drum|bęben|🥁
+violin|skrzypce|🎻
+trumpet|trąbka|🎺
+saxophone|saksofon|🎷
+flute|flet|🪈
+accordion|akordeon|🪗`) },
+  { id: "k2-08", grp: "Klasa 2", title: "My day – mój dzień", words: W(`get up|wstawać|⏰
+brush my teeth|myć zęby|🪥
+get dressed|ubierać się|👕
+have breakfast|jeść śniadanie|🥣
+go to school|iść do szkoły|🏫
+do homework|odrabiać lekcje|📝
+have dinner|jeść obiad|🍽️
+have a bath|kąpać się|🛁
+go to bed|iść spać|🛌`) },
+  { id: "k2-09", grp: "Klasa 2", title: "Halloween", words: W(`pumpkin|dynia|🎃
+ghost|duch|👻
+witch|czarownica|🧙‍♀️
+bat|nietoperz|🦇
+spider|pająk|🕷️
+black cat|czarny kot|🐈‍⬛
+sweets|cukierki|🍬
+moon|księżyc|🌙
+skeleton|szkielet|💀
+mask|maska|🎭`) },
+  { id: "k2-10", grp: "Klasa 2", title: "Holidays – wakacje", words: W(`tent|namiot|⛺
+backpack|plecak|🎒
+map|mapa|🗺️
+torch|latarka|🔦
+campfire|ognisko|🔥
+beach|plaża|🏖️
+mountains|góry|⛰️
+suitcase|walizka|🧳
+sunglasses|okulary przeciwsłoneczne|🕶️
+boat|łódka|⛵`) },
+
+  { id: "k3-01", grp: "Klasa 3", title: "To be: am, is, are", words: Q(`I ___ eight years old.|am|is/are|Mam osiem lat.|🎂
+She ___ my sister.|is|am/are|Ona jest moją siostrą.|👧
+We ___ friends.|are|is/am|Jesteśmy przyjaciółmi.|🤝
+The cat ___ black.|is|are/am|Kot jest czarny.|🐈‍⬛
+They ___ at school.|are|is/am|Oni są w szkole.|🏫
+It ___ cold today.|is|are/am|Dziś jest zimno.|🥶
+You ___ my best friend.|are|is/am|Jesteś moim najlepszym przyjacielem.|💛
+My dogs ___ big.|are|is/am|Moje psy są duże.|🐕
+He ___ not happy.|is|are/am|On nie jest wesoły.|😟
+___ you hungry?|Are|Is/Am|Czy jesteś głodny?|🍽️`) },
+  { id: "k3-02", grp: "Klasa 3", title: "Have got / has got", words: Q(`I ___ a red bike.|have got|has got/am got|Mam czerwony rower.|🚲
+She ___ long hair.|has got|have got/is got|Ona ma długie włosy.|👩
+We ___ a new teacher.|have got|has got/are got|Mamy nową panią.|👩‍🏫
+My cat ___ green eyes.|has got|have got/is got|Mój kot ma zielone oczy.|🐱
+They ___ two dogs.|have got|has got/are got|Oni mają dwa psy.|🐶
+He ___ a brother.|hasn't got|haven't got/isn't got|On nie ma brata.|🙅‍♂️
+I ___ a pencil.|haven't got|hasn't got/am not got|Nie mam ołówka.|✏️
+___ you got a pet?|Have|Has/Are|Czy masz zwierzątko?|🐹
+___ she got a phone?|Has|Have/Is|Czy ona ma telefon?|📱
+The house ___ a big garden.|has got|have got/is got|Dom ma duży ogród.|🏡`) },
+  { id: "k3-03", grp: "Klasa 3", title: "Can / can't – umiem, nie umiem", words: Q(`Fish ___ swim.|can|can't/are|Ryby umieją pływać.|🐟
+A dog ___ fly.|can't|can/is|Pies nie umie latać.|🐕
+Birds ___ fly.|can|can't/are|Ptaki umieją latać.|🐦
+A snail ___ run fast.|can't|can/is|Ślimak nie umie szybko biegać.|🐌
+Look! I ___ ride a bike.|can|can't/am|Patrz! Umiem jeździć na rowerze.|🚲
+A baby ___ drive a car.|can't|can/is|Niemowlę nie umie prowadzić samochodu.|👶
+___ you swim? – Yes, I can.|Can|Are/Have|Czy umiesz pływać? – Tak.|🏊
+Can he dance? – No, he ___.|can't|can/isn't|Czy on umie tańczyć? – Nie.|💃
+A kangaroo ___ jump.|can|can't/is|Kangur umie skakać.|🦘
+Penguins ___ fly.|can't|can/are|Pingwiny nie umieją latać.|🐧`) },
+  { id: "k3-04", grp: "Klasa 3", title: "There is / There are", words: Q(`___ a cat on the sofa.|There is|There are/Are there|Na kanapie jest kot.|🐈
+___ three apples on the table.|There are|There is/Is there|Na stole są trzy jabłka.|🍎
+___ a big tree in the garden.|There is|There are/Are there|W ogrodzie jest duże drzewo.|🌳
+___ two beds in my room.|There are|There is/Is there|W moim pokoju są dwa łóżka.|🛏️
+___ a lamp on the desk.|There is|There are/Are there|Na biurku jest lampa.|💡
+___ a lot of books in the library.|There are|There is/Is there|W bibliotece jest dużo książek.|📚
+___ a dog in the park? – Yes, there is.|Is there|Are there/There is|Czy w parku jest pies? – Tak.|🐕
+___ any eggs in the fridge? – No, there aren't.|Are there|Is there/There are|Czy w lodówce są jajka? – Nie.|🥚
+___ five ducks on the lake.|There are|There is/Is there|Na jeziorze jest pięć kaczek.|🦆
+___ a clock on the wall.|There is|There are/Are there|Na ścianie jest zegar.|🕰️`) },
+  { id: "k3-05", grp: "Klasa 3", title: "Where is it? – in, on, under…", words: Q(`The cat is ___ the box.|in|on/under/next to|Kot jest w pudełku.|📦
+The ball is ___ the table.|under|in/on/behind|Piłka jest pod stołem.|⚽
+The book is ___ the desk.|on|in/under/behind|Książka jest na biurku.|📖
+The dog is ___ the tree.|behind|in/on/under|Pies jest za drzewem.|🌳
+The school is ___ the park.|next to|in/under/on|Szkoła jest obok parku.|🏫
+My shoes are ___ the bed.|under|on/in/next to|Moje buty są pod łóżkiem.|👟
+The fish are ___ the water.|in|on/under/behind|Ryby są w wodzie.|🐠
+The bird is ___ the roof.|on|in/under/next to|Ptak jest na dachu.|🐦
+Tom is sitting ___ Anna.|next to|on/in/under|Tom siedzi obok Ani.|👫
+The sun is ___ the clouds.|behind|under/in/next to|Słońce jest za chmurami.|⛅`) },
+  { id: "k3-06", grp: "Klasa 3", title: "Fast food & drinks – jedzenie", words: W(`pizza|pizza|🍕
+burger|hamburger|🍔
+chips|frytki|🍟
+hot dog|hot dog|🌭
+popcorn|popcorn|🍿
+salad|sałatka|🥗
+soup|zupa|🍲
+spaghetti|spaghetti|🍝
+water|woda|💧
+lemonade|lemoniada|🍋`) },
+  { id: "k3-07", grp: "Klasa 3", title: "Jungle animals – dżungla", words: W(`monkey|małpa|🐒
+parrot|papuga|🦜
+snake|wąż|🐍
+crocodile|krokodyl|🐊
+gorilla|goryl|🦍
+tiger|tygrys|🐅
+zebra|zebra|🦓
+hippo|hipopotam|🦛
+giraffe|żyrafa|🦒
+flamingo|flaming|🦩`) },
+  { id: "k3-08", grp: "Klasa 3", title: "Technology – technologia", words: W(`computer|komputer|💻
+phone|telefon|📱
+keyboard|klawiatura|⌨️
+mouse|myszka|🖱️
+camera|aparat|📷
+headphones|słuchawki|🎧
+printer|drukarka|🖨️
+TV|telewizor|📺
+robot|robot|🤖
+battery|bateria|🔋`) },
+  { id: "k3-09", grp: "Klasa 3", title: "Space – kosmos", words: W(`sun|słońce|☀️
+moon|księżyc|🌙
+star|gwiazda|⭐
+planet|planeta|🪐
+rocket|rakieta|🚀
+astronaut|astronauta|🧑‍🚀
+Earth|Ziemia|🌍
+comet|kometa|☄️
+alien|kosmita|👽
+telescope|teleskop|🔭`) },
+  { id: "k3-10", grp: "Klasa 3", title: "Fairy tales – baśnie", words: W(`dragon|smok|🐉
+unicorn|jednorożec|🦄
+fairy|wróżka|🧚
+wizard|czarodziej|🧙
+princess|księżniczka|👸
+prince|książę|🤴
+crown|korona|👑
+castle|zamek|🏰
+monster|potwór|👾
+mermaid|syrenka|🧜‍♀️`) },
+
+  { id: "k4-01", grp: "Klasa 4", title: "Present Simple – co robię zwykle", words: Q(`I ___ to school by bus.|go|goes/going/am go|Jeżdżę do szkoły autobusem.|🚌
+My mum ___ in a hospital.|works|work/working/is work|Moja mama pracuje w szpitalu.|🏥
+We ___ football on Saturdays.|play|plays/playing/are play|W soboty gramy w piłkę.|⚽
+He ___ his teeth every morning.|brushes|brush/brushing/is brush|On myje zęby każdego ranka.|🪥
+Tom ___ TV in the evening.|watches|watch/watching/is watch|Tom ogląda telewizję wieczorem.|📺
+They ___ English and German.|speak|speaks/speaking/are speak|Oni mówią po angielsku i po niemiecku.|💬
+My cat ___ a lot.|sleeps|sleep/sleeping/is sleep|Mój kot dużo śpi.|😴
+She ___ her homework after school.|does|do/doing/is do|Ona odrabia lekcje po szkole.|📝
+You ___ very well!|sing|sings/singing/are sing|Bardzo ładnie śpiewasz!|🎤
+The bus ___ at 8 o'clock.|leaves|leave/leaving/is leave|Autobus odjeżdża o ósmej.|🚍`) },
+  { id: "k4-02", grp: "Klasa 4", title: "Do / does, don't / doesn't", words: Q(`___ you like pizza? – Yes, I do.|Do|Does/Are/Is|Czy lubisz pizzę? – Tak.|🍕
+___ she play the piano? – No, she doesn't.|Does|Do/Is/Has|Czy ona gra na pianinie? – Nie.|🎹
+I ___ like milk.|don't|doesn't/not/am not|Nie lubię mleka.|🥛
+He ___ eat meat.|doesn't|don't/isn't/not|On nie je mięsa.|🥩
+___ they live in Kraków?|Do|Does/Are/Is|Czy oni mieszkają w Krakowie?|🏙️
+Where ___ your dad work?|does|do/is/are|Gdzie pracuje twój tata?|👨‍💼
+We ___ go to school on Sundays.|don't|doesn't/aren't/not|W niedziele nie chodzimy do szkoły.|📅
+Does your dog like cats? – No, it ___.|doesn't|don't/isn't/not|Czy twój pies lubi koty? – Nie.|🐕
+What time ___ you get up?|do|does/are/is|O której wstajesz?|⏰
+My sister ___ watch horror films.|doesn't|don't/isn't/not|Moja siostra nie ogląda horrorów.|🎬`) },
+  { id: "k4-03", grp: "Klasa 4", title: "Present Continuous – co robię teraz", words: Q(`Look! The baby ___.|is sleeping|sleeps/are sleeping/sleeping|Patrz! Dziecko śpi.|👶
+I ___ a book now.|am reading|read/is reading/reading|Teraz czytam książkę.|📖
+They ___ football in the park now.|are playing|is playing/plays/playing|Oni teraz grają w piłkę w parku.|⚽
+Mum ___ dinner at the moment.|is cooking|cooks/are cooking/cooking|Mama w tej chwili gotuje obiad.|🍳
+Listen! Tom ___.|is singing|sings/are singing/singing|Posłuchaj! Tom śpiewa.|🎤
+We ___ a cartoon right now.|are watching|watch/is watching/watching|Właśnie oglądamy bajkę.|📺
+It ___ now. Take an umbrella!|is raining|rains/are raining/raining|Teraz pada. Weź parasol!|🌧️
+___ you listening to me?|Are|Is/Do/Am|Czy mnie słuchasz?|👂
+She ___ wearing a hat today.|isn't|aren't/don't/not|Ona nie ma dziś czapki.|🧢
+What ___ you doing? – I'm drawing.|are|is/do/does|Co robisz? – Rysuję.|🎨`) },
+  { id: "k4-04", grp: "Klasa 4", title: "Was / were – przeszłość", words: Q(`I ___ at home yesterday.|was|were/am/is|Wczoraj byłem w domu.|🏠
+We ___ at the zoo last Sunday.|were|was/are/is|W zeszłą niedzielę byliśmy w zoo.|🦓
+The film ___ very funny.|was|were/are/be|Film był bardzo śmieszny.|🎬
+My grandparents ___ in Italy last summer.|were|was/are/is|Zeszłego lata dziadkowie byli we Włoszech.|🍝
+It ___ cold last night.|was|were/is/are|Ostatniej nocy było zimno.|🥶
+___ you at school on Monday? – Yes, I was.|Were|Was/Are/Did|Czy byłeś w szkole w poniedziałek? – Tak.|🏫
+___ she happy? – No, she wasn't.|Was|Were/Is/Did|Czy ona była zadowolona? – Nie.|🙁
+They ___ at the party. They were ill.|weren't|wasn't/aren't/didn't|Nie było ich na imprezie. Byli chorzy.|🤒
+He ___ late. He was on time!|wasn't|weren't/isn't/didn't|On się nie spóźnił. Był na czas!|⏰
+Where ___ you yesterday?|were|was/are/did|Gdzie byłeś wczoraj?|❓`) },
+  { id: "k4-05", grp: "Klasa 4", title: "Question words – pytania", words: Q(`___ is your name? – Anna.|What|Where/When/Who|Jak masz na imię? – Anna.|🙋‍♀️
+___ do you live? – In Warsaw.|Where|What/Who/When|Gdzie mieszkasz? – W Warszawie.|🏠
+___ is your birthday? – In May.|When|Where/Who/What|Kiedy masz urodziny? – W maju.|🎂
+___ is that boy? – He's my brother.|Who|What/Where/How|Kim jest ten chłopiec? – To mój brat.|👦
+___ old are you? – I'm ten.|How|What/Who/Where|Ile masz lat? – Dziesięć.|🔟
+___ many pets have you got? – Two.|How|What/Which/Who|Ile masz zwierzątek? – Dwa.|🐾
+___ colour is your bag? – Blue.|What|Who/How/Where|Jakiego koloru jest twój plecak? – Niebieskiego.|🎒
+___ do you like English? – Because it's fun!|Why|What/Who/Where|Dlaczego lubisz angielski? – Bo jest fajny!|💬
+___ is my pencil? – It's on the desk.|Where|Who/When/Why|Gdzie jest mój ołówek? – Na biurku.|✏️
+___ time is it? – It's three o'clock.|What|How/Who/When|Która godzina? – Trzecia.|🕒`) },
+  { id: "k4-06", grp: "Klasa 4", title: "Character – jaki jestem", words: W(`friendly|przyjazny|😊
+lazy|leniwy|😴
+clever|mądry|🧠
+funny|zabawny|😂
+brave|odważny|🦁
+shy|nieśmiały|🙈
+kind|miły|💗
+noisy|głośny|📢
+quiet|cichy|🤫
+sporty|wysportowany|⚽`) },
+  { id: "k4-07", grp: "Klasa 4", title: "School subjects – przedmioty", words: W(`Maths|matematyka|➗
+English|angielski|🔤
+Polish|polski|📖
+Art|plastyka|🎨
+Music|muzyka|🎵
+PE|wychowanie fizyczne|🏃
+Science|przyroda|🔬
+History|historia|🏛️
+Geography|geografia|🌍
+IT|informatyka|💻`) },
+  { id: "k4-08", grp: "Klasa 4", title: "Health – zdrowie", words: W(`headache|ból głowy|🤕
+cold|przeziębienie|🤧
+temperature|gorączka|🤒
+toothache|ból zęba|🦷
+stomach ache|ból brzucha|🤢
+doctor|lekarz|👩‍⚕️
+medicine|lekarstwo|💊
+plaster|plaster|🩹
+ambulance|karetka|🚑`) },
+  { id: "k4-09", grp: "Klasa 4", title: "Housework – obowiązki domowe", words: W(`make my bed|ścielić łóżko|🛏️
+tidy my room|sprzątać pokój|🧹
+walk the dog|wyprowadzać psa|🐕
+take out the rubbish|wynosić śmieci|🗑️
+water the plants|podlewać kwiaty|🪴
+do the washing-up|zmywać naczynia|🍽️
+do the shopping|robić zakupy|🛒
+feed the cat|karmić kota|🐈
+wash the car|myć samochód|🚗`) },
+  { id: "k4-10", grp: "Klasa 4", title: "Nature – krajobraz", words: W(`mountain|góra|⛰️
+forest|las|🌲
+sea|morze|🌊
+island|wyspa|🏝️
+desert|pustynia|🏜️
+volcano|wulkan|🌋
+beach|plaża|🏖️
+field|pole|🌾
+river|rzeka|🏞️`) },
+);
+
 const TYPES = [["fiszki", "Fiszki", "🃏"], ["memory", "Memory", "🧠"], ["dopasuj", "Dopasuj obrazek", "🔗"], ["quiz", "Koło fortuny", "🎡"], ["literki", "Rozsypanka literowa", "🔤"]];
+const TYPES_QA = [["test", "Test", "📝"], ["quiz", "Koło fortuny", "🎡"], ["fiszki", "Fiszki", "🃏"], ["zdania", "Rozsypanka wyrazowa", "🧩"]];
+const ALL_TYPES = [...TYPES, ...TYPES_QA.filter(t => !TYPES.some(x => x[0] === t[0]))];
+const isQA = ws => !!(ws && ws.length && ws.every(w => w && w.q));
+const typesFor = ws => isQA(ws) ? TYPES_QA : TYPES;
+const part = w => { const ps = w.q.split(" – "); const i = Math.max(0, ps.findIndex(x => x.includes("___"))); return { ps, i }; };
+const full = w => w.q.includes("___") ? w.q.replace("___", w.en) : w.en;
+const fullPart = w => { const { ps, i } = part(w); return w.q.includes("___") ? ps[i].replace("___", w.en) : w.en; };
 
 const THEMES = [["blue", "Niebieski"], ["space", "Kosmos"], ["meadow", "Łąka"], ["candy", "Cukierkowy"]];
 const CSS = `.gm-wrap{max-width:860px;margin:0 auto 30px;user-select:none;-webkit-user-select:none;font-family:inherit}
@@ -595,7 +996,11 @@ const CSS = `.gm-wrap{max-width:860px;margin:0 auto 30px;user-select:none;-webki
 .gm-below{margin-top:14px;display:grid;gap:10px}
 .gm-sw{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.gm-sw>span,.gm-themes>span{font-size:13px;font-weight:700;color:#6b6280;margin-right:4px}
 .gm-swb{border:2px solid #e4dcf3;background:#fff;border-radius:14px;padding:8px 12px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px;color:#2a1f40}.gm-swb span{font-size:20px}.gm-swb.on{border-color:#6d3fc0;background:#f3edff}
-.gm-themes{display:flex;gap:8px;align-items:center}.gm-thb{width:34px;height:34px;border-radius:10px;border:3px solid #fff;box-shadow:0 0 0 2px #e4dcf3;cursor:pointer}.gm-thb.on{box-shadow:0 0 0 3px #6d3fc0}`;
+.gm-themes{display:flex;gap:8px;align-items:center}.gm-thb{width:34px;height:34px;border-radius:10px;border:3px solid #fff;box-shadow:0 0 0 2px #e4dcf3;cursor:pointer}.gm-thb.on{box-shadow:0 0 0 3px #6d3fc0}
+.gm-card .gm-qt{font-size:clamp(22px,4.6vw,32px);font-weight:800;color:#2a1f40;line-height:1.35}.gm-gap{display:inline-block;min-width:70px;border-bottom:4px solid #6d3fc0;color:#6d3fc0;padding:0 4px}.gm-gap.ok{color:#1d7a35;border-color:#27ae60}
+.gm-ctx{font-size:18px;color:#6b6280;font-weight:700}
+.gm-words{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.gm-word{border:0;border-radius:12px;background:#ffd23f;color:#2a1f40;font-size:22px;font-weight:800;padding:10px 14px;cursor:pointer;box-shadow:0 5px 0 #b48700;font-family:inherit}.gm-word:disabled{opacity:.25}
+.gm-line{min-height:64px;background:rgba(255,255,255,.92);border-radius:14px;margin:16px 0;padding:10px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;color:#2a1f40;font-size:22px;font-weight:800;border-bottom:5px solid #ffd23f}.gm-line span{background:#f3edff;border-radius:10px;padding:6px 10px}.gm-line.bad{animation:gmshake .35s}.gm-line.ok{background:#e8fbe9;border-color:#27ae60}`;
 let cssDone = false;
 const css = () => { if (cssDone) return; cssDone = true; const s = document.createElement("style"); s.textContent = CSS; document.head.appendChild(s); };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -613,13 +1018,17 @@ const LS = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) 
 function mount(el, { words, type, title, onDone, onExit, switchable }) {
   css();
   const ws = (words || []).filter(w => w && w.en);
+  const QA = isQA(ws), TT = typesFor(ws); if (!TT.some(x => x[0] === type)) type = TT[0][0];
+  const gapHtml = (w, done) => { const { ps, i } = part(w); return ps.map((x, k) => k === i ? esc(x).replace("___", `<span class="gm-gap ${done ? "ok" : ""}">${done ? esc(w.en) : "&nbsp;"}</span>`) : `<span class="gm-ctx">${esc(x)}</span>`).join("<br>"); };
+  const qaCard = w => `<div class="gm-card" style="min-height:170px;cursor:default">${w.pic ? pic(w) : ""}<div class="gm-qt" data-q>${gapHtml(w)}</div><div class="pl">${esc(w.pl)}</div></div>`;
+  const qaOpts = () => `<div class="gm-opts">${st.opts.map((o, i) => `<button class="gm-it ans gm-c${i}" data-g="qans" data-k="${i}"><span class="lt">${"ABCD"[i]}</span>${esc(o)}</button>`).join("")}</div><div class="gm-msg" data-msg></div>`;
   let st = {}, timer = null, theme = LS.get("gm_theme", "blue");
-  const T = () => TYPES.find(x => x[0] === type) || TYPES[0];
+  const T = () => TT.find(x => x[0] === type) || TT[0];
   const secs = () => st.t0 ? Math.floor(((st.t1 || Date.now()) - st.t0) / 1000) : 0;
   const stopT = () => { if (timer) clearInterval(timer); timer = null; };
   const startT = () => { stopT(); timer = setInterval(() => { if (!el.isConnected) return stopT(); const t = el.querySelector("[data-time]"); if (t) t.textContent = "⏱ " + fmt(secs()); }, 1000); };
   const hud = extra => `<div class="gm-hud">${onExit ? `<button class="gm-ic" data-g="exit" title="Wróć">✕</button>` : ""}<div class="gm-ttl">${esc(title || "")}</div>${extra || ""}${st.t0 ? `<span class="gm-chip" data-time>⏱ ${fmt(secs())}</span>` : ""}<button class="gm-ic" data-g="mute" title="Dźwięk">${MUTE ? "🔇" : "🔊"}</button><button class="gm-ic" data-g="fs" title="Pełny ekran">⛶</button></div>`;
-  const below = () => `<div class="gm-below">${switchable ? `<div class="gm-sw"><span>Zmień szablon:</span>${TYPES.map(([k, l, ic]) => `<button class="gm-swb ${k === type ? "on" : ""}" data-g="type" data-t="${k}"><span>${ic}</span>${esc(l)}</button>`).join("")}</div>` : ""}<div class="gm-themes"><span>Motyw:</span>${THEMES.map(([k, l]) => `<button class="gm-thb gm-th-${k} ${k === theme ? "on" : ""}" data-g="theme" data-t="${k}" title="${esc(l)}"></button>`).join("")}</div></div>`;
+  const below = () => `<div class="gm-below">${switchable ? `<div class="gm-sw"><span>Zmień szablon:</span>${TT.map(([k, l, ic]) => `<button class="gm-swb ${k === type ? "on" : ""}" data-g="type" data-t="${k}"><span>${ic}</span>${esc(l)}</button>`).join("")}</div>` : ""}<div class="gm-themes"><span>Motyw:</span>${THEMES.map(([k, l]) => `<button class="gm-thb gm-th-${k} ${k === theme ? "on" : ""}" data-g="theme" data-t="${k}" title="${esc(l)}"></button>`).join("")}</div></div>`;
   const page = (inner, extra) => { const fs = document.fullscreenElement && el.contains(document.fullscreenElement); el.innerHTML = `<div class="gm-wrap"><div class="gm gm-th-${theme}" data-stage>${hud(extra)}<div class="gm-body">${inner}</div></div>${below()}</div>`; if (fs) { const s = el.querySelector("[data-stage]"); try { s.requestFullscreen(); } catch (e) { } } };
   const pill = t => `<span class="gm-chip">${t}</span>`;
   const end = (score, max, note) => {
@@ -633,6 +1042,8 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
     fiszki() {
       if (!st.list) { st.list = shuf(ws); st.i = 0; st.flip = false; }
       const w = st.list[st.i];
+      if (QA) return page(`<div class="gm-card" data-g="flip">${w.pic ? pic(w) : ""}<div class="gm-qt">${gapHtml(w, st.flip)}</div><div class="pl">${st.flip ? esc(w.pl) : "Dotknij karty, żeby zobaczyć odpowiedź"}</div></div>
+      <div class="gm-row"><button class="gm-btn" data-g="prev" ${st.i ? "" : "disabled"}>←</button><button class="gm-btn" data-g="say">🔊</button><button class="gm-btn pri" data-g="next">${st.i + 1 < st.list.length ? "Dalej →" : "Koniec ✓"}</button></div>`, pill(`${st.i + 1} / ${st.list.length}`));
       page(`<div class="gm-card" data-g="flip">${pic(w)}${st.flip ? `<div class="en">${esc(w.en)}</div><div class="pl">${esc(w.pl)}</div>` : `<div class="pl">Dotknij karty, żeby ją odwrócić</div>`}</div>
       <div class="gm-row"><button class="gm-btn" data-g="prev" ${st.i ? "" : "disabled"}>←</button><button class="gm-btn" data-g="say">🔊</button><button class="gm-btn pri" data-g="next">${st.i + 1 < st.list.length ? "Dalej →" : "Koniec ✓"}</button></div>`, pill(`${st.i + 1} / ${st.list.length}`));
     },
@@ -652,17 +1063,34 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
       const cols = ["#e5484d", "#2f80ed", "#f2a900", "#27ae60", "#9b51e0", "#f2711c", "#14a3a3", "#e0457b"];
       const N = st.qs.length, seg = 360 / N, R0 = 150;
       const pt = (ang, r) => { const t = (ang - 90) * Math.PI / 180; return [160 + r * Math.cos(t), 160 + r * Math.sin(t)]; };
-      const wheel = () => `<div class="gm-wbox"><svg class="gm-wheel" viewBox="0 0 320 320" style="transform:rotate(${st.rot}deg)"><circle cx="160" cy="160" r="156" fill="#fff"/>${st.qs.map((w, i) => { const [x1, y1] = pt(i * seg, R0), [x2, y2] = pt((i + 1) * seg, R0); const used = !st.left.includes(i); const mid = (i + .5) * seg; const lab = isEmoji(w.pic) ? w.pic : (w.pic || w.pl); const [tx, ty] = pt(mid, 104);
+      const wheel = () => `<div class="gm-wbox"><svg class="gm-wheel" viewBox="0 0 320 320" style="transform:rotate(${st.rot}deg)"><circle cx="160" cy="160" r="156" fill="#fff"/>${st.qs.map((w, i) => { const [x1, y1] = pt(i * seg, R0), [x2, y2] = pt((i + 1) * seg, R0); const used = !st.left.includes(i); const mid = (i + .5) * seg; const lab = isEmoji(w.pic) ? w.pic : QA ? String(i + 1) : (w.pic || w.pl); const [tx, ty] = pt(mid, 104);
         return `<path d="M160 160 L${x1} ${y1} A${R0} ${R0} 0 ${seg > 180 ? 1 : 0} 1 ${x2} ${y2} Z" fill="${used ? "#c9c3d6" : cols[i % cols.length]}" stroke="#fff" stroke-width="2"/><text x="${tx}" y="${ty}" transform="rotate(${mid - 90} ${tx} ${ty})" text-anchor="middle" dominant-baseline="central" font-size="${isEmoji(w.pic) ? (N > 8 ? 24 : 30) : 14}" font-weight="800" fill="#fff" ${used ? 'opacity=".45"' : ""}>${esc(lab)}</text>`; }).join("")}<circle cx="160" cy="160" r="20" fill="#fff" stroke="#e4dcf3" stroke-width="3"/></svg><div class="gm-wptr"></div></div>`;
       const chips = pill(`${st.n + 1} / ${N}`) + pill(`⭐ ${st.score}`);
       if (st.phase === "spin") { page(`${wheel()}<div class="gm-row"><button class="gm-btn pri" data-g="spin">🎡 Zakręć kołem!</button></div>`, chips); return; }
       const w = st.qs[st.cur];
+      if (QA) { if (!st.opts) { st.opts = shuf([w.en, ...w.x]); st.tries = 0; } return page(qaCard(w) + qaOpts(), chips); }
       if (!st.opts) { st.mode = st.n % 2 ? "listen" : "pic"; st.opts = shuf([w, ...shuf(ws.filter(x => x.en !== w.en)).slice(0, 3)]); st.tries = 0; }
       const ab = (o, i, inner) => `<button class="gm-it ans gm-c${i}" ${st.mode === "listen" ? 'style="min-height:96px"' : ""} data-g="ans" data-en="${esc(o.en)}"><span class="lt">${"ABCD"[i]}</span>${inner}</button>`;
       page(`${st.mode === "pic" ? `<div class="gm-card" style="min-height:170px;cursor:default">${pic(w)}<div class="pl">Co to jest po angielsku?</div></div><div class="gm-opts">${st.opts.map((o, i) => ab(o, i, esc(o.en))).join("")}</div>`
         : `<div class="gm-card" style="min-height:150px" data-g="say1"><span style="font-size:64px">🔊</span><div class="pl">Posłuchaj i wybierz obrazek</div></div><div class="gm-opts">${st.opts.map((o, i) => ab(o, i, pic(o))).join("")}</div>`}
       <div class="gm-msg" data-msg></div>`, chips);
       if (st.mode === "listen") setTimeout(() => say(w.en, true), 250);
+    },
+    test() {
+      if (!st.qs) { st.qs = shuf(ws); st.i = 0; st.score = 0; }
+      const w = st.qs[st.i];
+      if (!st.opts) { st.opts = shuf([w.en, ...w.x]); st.tries = 0; }
+      page(qaCard(w) + qaOpts(), pill(`${st.i + 1} / ${st.qs.length}`) + pill(`⭐ ${st.score}`));
+    },
+    zdania() {
+      if (!st.list) { st.list = shuf(ws).slice(0, Math.min(10, ws.length)); st.i = 0; st.score = 0; }
+      const w = st.list[st.i];
+      if (!st.toks) { const t = fullPart(w).split(" ").filter(Boolean); let sh = shuf(t.map(c => ({ c }))); if (t.length > 1 && sh.map(x => x.c).join(" ") === t.join(" ")) sh = sh.reverse(); st.toks = sh; st.need = t; st.typed = []; st.miss = false; }
+      const { ps, i } = part(w); const ctx = w.q.includes("___") ? ps.filter((_, k) => k !== i).join(" – ") : w.q;
+      page(`<div class="gm-card" style="min-height:120px;cursor:default">${w.pic ? pic(w) : ""}${ctx ? `<div class="gm-ctx">${esc(ctx)}</div>` : ""}<div class="pl" style="font-size:20px;color:#2a1f40;font-weight:700">${esc(w.pl)}</div></div>
+      <div class="gm-line" data-line>${st.typed.length ? st.typed.map(k => `<span>${esc(st.toks[k].c)}</span>`).join("") : '<em style="color:#9a90b0;font-weight:600;font-size:16px">Ułóż zdanie z wyrazów poniżej</em>'}</div>
+      <div class="gm-words">${st.toks.map((t, k) => `<button class="gm-word" data-g="tok" data-k="${k}" ${st.typed.includes(k) ? "disabled" : ""}>${esc(t.c)}</button>`).join("")}</div>
+      <div class="gm-row"><button class="gm-btn" data-g="back">⌫ Cofnij</button><button class="gm-btn" data-g="say">🔊</button><button class="gm-btn" data-g="hint">💡 Podpowiedź</button></div><div class="gm-msg" data-msg></div>`, pill(`${st.i + 1} / ${st.list.length}`) + pill(`⭐ ${st.score}`));
     },
     literki() {
       if (!st.list) { st.list = shuf(ws).slice(0, Math.min(10, ws.length)); st.i = 0; st.score = 0; }
@@ -678,7 +1106,7 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
   };
   const draw = () => {
     if (st.result) return;
-    if (!st.started) { stopT(); return page(`<div class="gm-start"><div class="gm-big">${T()[2]}</div><h2>${esc(T()[1])}</h2><p>${ws.length} ${ws.length === 1 ? "słówko" : ws.length < 5 ? "słówka" : "słówek"}</p><button class="gm-btn start" data-g="start">▶ Start</button></div>`); }
+    if (!st.started) { stopT(); return page(`<div class="gm-start"><div class="gm-big">${T()[2]}</div><h2>${esc(T()[1])}</h2><p>${ws.length} ${QA ? (ws.length < 5 ? "pytania" : "pytań") : ws.length === 1 ? "słówko" : ws.length < 5 ? "słówka" : "słówek"}</p><button class="gm-btn start" data-g="start">▶ Start</button></div>`); }
     (games[type] || games.fiszki)();
   };
   el.onclick = e => {
@@ -694,8 +1122,8 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
     if (g === "finish") return onDone && onDone(st.result);
     if (type === "fiszki") {
       const w = st.list[st.i];
-      if (g === "flip") { st.flip = !st.flip; if (st.flip) say(w.en); return draw(); }
-      if (g === "say") return say(w.en, true);
+      if (g === "flip") { st.flip = !st.flip; if (st.flip) say(QA ? full(w) : w.en); return draw(); }
+      if (g === "say") return say(QA ? full(w) : w.en, true);
       if (g === "prev") { st.i--; st.flip = false; return draw(); }
       if (g === "next") { if (st.i + 1 >= st.list.length) return end(st.list.length, st.list.length, "Wszystkie fiszki przejrzane."); st.i++; st.flip = false; return draw(); }
     }
@@ -718,6 +1146,20 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
         return; }
       st.mist++; st.sel = null; b.classList.add("bad"); setTimeout(draw, 400); return;
     }
+    if (g === "qans") {
+      const w = type === "test" ? st.qs[st.i] : st.qs[st.cur]; const m = el.querySelector("[data-msg]");
+      if (st.opts[+b.dataset.k] === w.en) { b.classList.add("ok"); if (!st.tries) st.score++; m.textContent = st.tries ? "Dobrze!" : "Super! ⭐"; const q = el.querySelector("[data-q]"); if (q) q.innerHTML = gapHtml(w, true); say(full(w)); el.querySelectorAll("[data-g=qans]").forEach(x => x.disabled = true);
+        setTimeout(() => { if (type === "test") { if (st.i + 1 >= st.qs.length) return end(st.score, st.qs.length); st.i++; st.opts = null; return draw(); } st.left = st.left.filter(x => x !== st.cur); st.n++; if (!st.left.length) return end(st.score, st.qs.length); st.phase = "spin"; st.opts = null; draw(); }, 1800); }
+      else { st.tries++; b.classList.add("bad"); b.disabled = true; m.textContent = "Spróbuj jeszcze raz!"; }
+      return;
+    }
+    if (type === "zdania") {
+      const w = st.list[st.i];
+      if (g === "say") return say(fullPart(w), true);
+      if (g === "back") { st.typed.pop(); return draw(); }
+      if (g === "hint") { st.miss = true; let n = 0; while (n < st.typed.length && st.toks[st.typed[n]].c === st.need[n]) n++; st.typed = st.typed.slice(0, n); const k = st.toks.findIndex((t, j) => t.c === st.need[n] && !st.typed.includes(j)); if (k >= 0) st.typed.push(k); draw(); return checkZ(); }
+      if (g === "tok") { st.typed.push(+b.dataset.k); draw(); return checkZ(); }
+    }
     if (type === "quiz") {
       const w = st.qs[st.cur];
       if (g === "spin") { const N = st.qs.length, seg = 360 / N; const j = st.left[Math.floor(Math.random() * st.left.length)]; const c = (j + .5) * seg + (Math.random() - .5) * seg * .6; const cur = ((st.rot % 360) + 360) % 360; st.rot += 1440 + (((270 - c - cur) % 360) + 360) % 360; st.cur = j; const wh = el.querySelector(".gm-wheel"); if (wh) wh.style.transform = `rotate(${st.rot}deg)`; b.disabled = true; setTimeout(() => { st.phase = "q"; st.opts = null; draw(); }, 3200); return; }
@@ -737,6 +1179,12 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
       if (g === "hint") { st.miss = true; const need = [...w.en].filter(c => c !== " " && c !== "-"); const next = need[st.typed.length]; const k = st.letters.findIndex((l, i) => l.c === next && !st.typed.includes(i)); if (k >= 0) st.typed.push(k); draw(); return check(); }
       if (g === "let") { st.typed.push(+b.dataset.k); draw(); return check(); }
     }
+    function checkZ() {
+      const w = st.list[st.i]; if (st.typed.length < st.need.length) return;
+      const got = st.typed.map(k => st.toks[k].c).join(" "); const ln = el.querySelector("[data-line]"), m = el.querySelector("[data-msg]");
+      if (got === st.need.join(" ")) { if (!st.miss) st.score++; ln.classList.add("ok"); m.textContent = "Brawo! ⭐"; say(fullPart(w)); setTimeout(() => { if (st.i + 1 >= st.list.length) return end(st.score, st.list.length); st.i++; st.toks = null; draw(); }, 1400); }
+      else { st.miss = true; ln.classList.add("bad"); m.textContent = "Ups! Spróbuj jeszcze raz."; setTimeout(() => { st.typed = []; draw(); }, 900); }
+    }
     function check() {
       const w = st.list[st.i]; const need = [...w.en].filter(c => c !== " " && c !== "-");
       if (st.typed.length < need.length) return;
@@ -751,5 +1199,5 @@ function mount(el, { words, type, title, onDone, onExit, switchable }) {
 }
 const enc = o => { const b = new TextEncoder().encode(JSON.stringify(o)); let s = ""; b.forEach(x => s += String.fromCharCode(x)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 const dec = s => { const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/")); return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)))); };
-window.PE_GRY = { SETS, TYPES, mount, say, enc, dec };
+window.PE_GRY = { SETS, TYPES, TYPES_QA, ALL_TYPES, typesFor, isQA, mount, say, enc, dec };
 })();
