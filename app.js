@@ -1503,6 +1503,7 @@ function applyFilter(key) {
   const inp = root.querySelector(`[data-filter="${key}"]`); if (!inp) return;
   const words = norm(inp.value).split(/\s+/).filter(Boolean); let shown = 0, total = 0;
   root.querySelectorAll(`[data-s-${key}]`).forEach(el => { total++; const ok = words.every(w => el.getAttribute(`data-s-${key}`).includes(w)); el.hidden = !ok; if (ok) shown++; });
+  if (key === "gry" && words.length) root.querySelectorAll("details.list").forEach(d => { d.open = [...d.querySelectorAll("[data-s-gry]")].some(x => !x.hidden); });
   const info = root.querySelector(`#qn-${key}`); if (info) info.textContent = words.length ? (shown ? `Znaleziono: ${shown} z ${total}` : "Nic nie znaleziono – spróbuj innego słowa.") : "";
 }
 const testText = t => norm([t.title, t.topic, t.level, (t.passages || []).map(p => p.title + " " + p.text).join(" "), (t.questions || []).map(q => (q.t || "") + " " + (q.f || "") + " " + (q.b || "") + " " + (q.o || []).join(" ")).join(" ")].join(" "));
@@ -2353,6 +2354,7 @@ let GAMES_OWN = null, GAMES_LOADING = false;
 async function loadOwnGames() { if (GAMES_OWN || GAMES_LOADING) return; GAMES_LOADING = true; try { const d = await B.get("settings", "games").catch(() => null); GAMES_OWN = (d && d.sets) || {}; } finally { GAMES_LOADING = false; } if (S.tab === "gry" && !S.view) render(); }
 const allGameSets = () => [...Object.values(GAMES_OWN || {}).sort((a, b) => (a.title || "").localeCompare(b.title || "", "pl")).map(x => ({ ...x, own: true })), ...GRY().SETS];
 const gameSet = id => allGameSets().find(x => x.id === id);
+const gameTitle = g => (g.grp ? g.grp + " · " : "") + g.title;
 function renderGry() {
   if (!GAMES_OWN) loadOwnGames();
   const sets = allGameSets(); const own = sets.filter(x => x.own), ready = sets.filter(x => !x.own);
@@ -2363,7 +2365,7 @@ function renderGry() {
   <p class="small muted" style="margin:0 0 12px">Fiszki, memory, dopasuj obrazek, koło fortuny i rozsypanka literowa. Każde słowo dziecko może odsłuchać (🔊). Kliknij grę, żeby zagrać i zobaczyć, jak wygląda. „Zadaj” dodaje grę do zadań ucznia, „Link” daje link do gry bez logowania (np. dla rodzica).</p>
   ${searchBox("gry", "np. animals, kolory, food")}
   ${GAMES_OWN === null ? '<p class="small muted">Wczytuję Twoje zestawy…</p>' : own.length ? `<section class="list"><h2>Twoje zestawy</h2>${own.map(g => `<div data-s-gry="${esc(norm(g.title + " " + g.words.map(w => w.en + " " + w.pl).join(" ")))}">${row(g)}</div>`).join("")}</section>` : ""}
-  <section class="list"><h2>Gotowe zestawy</h2>${ready.map(g => `<div data-s-gry="${esc(norm(g.title + " " + g.words.map(w => w.en + " " + w.pl).join(" ")))}">${row(g)}</div>`).join("")}</section>`;
+  ${[...new Set(ready.map(g => g.grp || ""))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b)).map(grp => `<details class="list" ${S.gryOpen === grp || !grp ? "open" : ""} style="margin-top:12px"><summary style="cursor:pointer"><h2 style="display:inline">${esc(grp || "Gotowe zestawy – tematy")}</h2> <span class="small muted">${ready.filter(g => (g.grp || "") === grp).length} zestawów</span></summary><div class="list" style="margin-top:8px">${ready.filter(g => (g.grp || "") === grp).map(g => `<div data-s-gry="${esc(norm((g.grp || "") + " " + g.title + " " + g.words.map(w => w.en + " " + w.pl).join(" ")))}">${row(g)}</div>`).join("")}</div></details>`).join("")}`;
 }
 function parseWords(txt) {
   return String(txt || "").split("\n").map(l => l.trim()).filter(Boolean).map(l => { const p = l.split(/\s*[|;\t]\s*|\s+[–-]\s+/).map(x => x.trim()); return { en: p[0] || "", pl: p[1] || "", pic: p[2] || "" }; }).filter(w => w.en);
@@ -2377,7 +2379,7 @@ function gameSetModal(g) {
 }
 function gameTypeSelect(name = "gtype") { return `<label class="f">Gra<select name="${name}"><option value="all">Wszystkie gry – uczeń wybiera</option>${GRY().TYPES.map(([k, l, ic]) => `<option value="${k}">${ic} ${esc(l)}</option>`).join("")}</select></label>`; }
 function gameGiveModal(g) {
-  openModal({ title: `Zadaj grę: ${g.title}`, submit: "Zadaj", body: `<label class="f">Uczeń<select name="sid" required><option value="">Wybierz ucznia…</option>${activeStudents().map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
+  openModal({ title: `Zadaj grę: ${gameTitle(g)}`, submit: "Zadaj", body: `<label class="f">Uczeń<select name="sid" required><option value="">Wybierz ucznia…</option>${activeStudents().map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></label>
   <details><summary class="small" style="cursor:pointer">+ Zadaj też innym uczniom</summary><div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px">${activeStudents().map(s => `<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="sids" value="${s.id}">${esc(s.name)}</label>`).join("")}</div></details>
   ${gameTypeSelect()}
   <label class="f">Termin wykonania<input type="date" name="due" value="${weekAhead()}" data-due></label>
@@ -2385,12 +2387,12 @@ function gameGiveModal(g) {
     onMount: (f, ov) => wireDue(ov),
     onSubmit: async fd => { const sids = [...new Set([String(fd.get("sid") || ""), ...fd.getAll("sids")].filter(Boolean))]; if (!sids.length) { toast("Wybierz ucznia."); return false; }
       const gt = String(fd.get("gtype") || "all"), due = String(fd.get("due") || "");
-      for (const sid of sids) { const id = rid(); const a = { studentId: sid, kind: "game", title: g.title, setId: g.id, gameType: gt, words: g.words, due, createdAt: new Date().toISOString() }; await B.set("assignments", id, a); S.data.assignments[id] = { id, ...a }; }
+      for (const sid of sids) { const id = rid(); const a = { studentId: sid, kind: "game", title: gameTitle(g), setId: g.id, gameType: gt, words: g.words, due, createdAt: new Date().toISOString() }; await B.set("assignments", id, a); S.data.assignments[id] = { id, ...a }; }
       toast(`Zadane: ${sids.map(sName).join(", ")}`); return true; } });
 }
 function gameLinkModal(g) {
-  const link = gt => APP_URL + "#gra=" + GRY().enc({ t: g.title, g: gt, w: g.words.map(w => [w.en, w.pl, w.pic]) });
-  openModal({ title: `Link do gry: ${g.title}`, body: `${gameTypeSelect()}<label class="f">Link (działa bez logowania)<textarea rows="3" readonly data-glink style="font-size:12px">${esc(link("all"))}</textarea></label><p class="small muted">Wyślij link uczniowi lub rodzicowi. Wynik z gry przez link nie zapisuje się w aplikacji – jeśli chcesz widzieć wynik, użyj „Zadaj”.</p>`,
+  const link = gt => APP_URL + "#gra=" + GRY().enc({ t: gameTitle(g), g: gt, w: g.words.map(w => [w.en, w.pl, w.pic]) });
+  openModal({ title: `Link do gry: ${gameTitle(g)}`, body: `${gameTypeSelect()}<label class="f">Link (działa bez logowania)<textarea rows="3" readonly data-glink style="font-size:12px">${esc(link("all"))}</textarea></label><p class="small muted">Wyślij link uczniowi lub rodzicowi. Wynik z gry przez link nie zapisuje się w aplikacji – jeśli chcesz widzieć wynik, użyj „Zadaj”.</p>`,
     foot: `<button type="button" class="btn primary" data-gcopy>Kopiuj link</button>`,
     onMount: f => { const ta = f.querySelector("[data-glink]"), sel = f.querySelector("[name=gtype]"); sel.addEventListener("change", () => { ta.value = link(sel.value); }); f.querySelector("[data-gcopy]").addEventListener("click", () => { (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => toast("Skopiowano link"), () => { ta.select(); toast("Zaznaczone – skopiuj Ctrl+C"); }); }); } });
 }
@@ -2418,7 +2420,7 @@ function renderPublicGame() {
   GRY().mount(document.getElementById("gameBox"), { words, type, title: d.t, onExit: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); }, onDone: d.g && d.g !== "all" ? null : () => { S.pubPick = null; renderPublicGame(); } });
 }
 function gameAct(act, el) {
-  if (act === "gamePlay") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: g.title, words: g.words, gameType: el.dataset.type }; render(); window.scrollTo(0, 0); } return true; }
+  if (act === "gamePlay") { const g = gameSet(el.dataset.set); if (g) { S.view = { type: "game", title: gameTitle(g), words: g.words, gameType: el.dataset.type }; render(); window.scrollTo(0, 0); } return true; }
   if (act === "gamePick") { if (S.view && S.view.type === "game") { S.view.pick = el.dataset.type; render(); } return true; }
   if (act === "gameGive") { const g = gameSet(el.dataset.set); if (g) gameGiveModal(g); return true; }
   if (act === "gameLink") { const g = gameSet(el.dataset.set); if (g) gameLinkModal(g); return true; }

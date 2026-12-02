@@ -208,6 +208,343 @@ reindeer|renifer|🦌
 angel|anioł|👼
 snow|śnieg|❄️`) },
 ];
+SETS.push(
+  { id: "bt1-01", grp: "Bugs Team 1", title: "Hello, Bugs Team! – kolory i robaczki", words: W(`blue|niebieski|🔵
+green|zielony|🟢
+orange|pomarańczowy|🟠
+pink|różowy|🌸
+purple|fioletowy|🟣
+red|czerwony|🔴
+white|biały|⚪
+yellow|żółty|🟡
+bee|pszczoła|🐝
+caterpillar|gąsienica|🐛
+ladybird|biedronka|🐞`) },
+  { id: "bt1-02", grp: "Bugs Team 1", title: "Hello, Bugs Team! – liczby 1–10", words: W(`one|jeden|1️⃣
+two|dwa|2️⃣
+three|trzy|3️⃣
+four|cztery|4️⃣
+five|pięć|5️⃣
+six|sześć|6️⃣
+seven|siedem|7️⃣
+eight|osiem|8️⃣
+nine|dziewięć|9️⃣
+ten|dziesięć|🔟`) },
+  { id: "bt1-03", grp: "Bugs Team 1", title: "Unit 1: The school concert", words: W(`crayon|kredka|🖍️
+notebook|zeszyt|📓
+pen|długopis|🖊️
+pencil|ołówek|✏️
+rubber|gumka|
+ruler|linijka|📏
+schoolbag|tornister|🎒
+book|książka|📕
+colour|kolorować|🖌️
+draw|rysować|🎨
+read|czytać|📖
+write|pisać|✍️`) },
+  { id: "bt1-04", grp: "Bugs Team 1", title: "Unit 2: The magic elf", words: W(`bike|rower|🚲
+car|samochód|🚗
+doll|lalka|🪆
+robot|robot|🤖
+scooter|hulajnoga|🛴
+skateboard|deskorolka|🛹
+teddy bear|miś|🧸
+ball|piłka|⚽
+happy|szczęśliwy|😀
+sad|smutny|😢`) },
+  { id: "bt1-05", grp: "Bugs Team 1", title: "Unit 3: The spider's web", words: W(`head|głowa|🙂
+face|twarz|😊
+eyes|oczy|👀
+ears|uszy|👂
+nose|nos|👃
+mouth|usta|👄
+teeth|zęby|🦷
+arms|ręce, ramiona|💪
+legs|nogi|🦵
+fingers|palce|🖐️
+body|ciało|🧍`) },
+  { id: "bt1-06", grp: "Bugs Team 1", title: "Unit 4: Run, run, run! – zwierzęta", words: W(`elephant|słoń|🐘
+giraffe|żyrafa|🦒
+hippo|hipopotam|🦛
+lion|lew|🦁
+mouse|mysz|🐭
+monkey|małpa|🐒
+parrot|papuga|🦜
+zebra|zebra|🦓
+fox|lis|🦊`) },
+  { id: "bt1-07", grp: "Bugs Team 1", title: "Unit 4: Run, run, run! – czynności", words: W(`climb|wspinać się|🧗
+fly|latać|🕊️
+jump|skakać|🦘
+run|biegać|🏃
+swim|pływać|🏊
+walk|chodzić|🚶`) },
+  { id: "bt1-08", grp: "Bugs Team 1", title: "Unit 5: The picnic", words: W(`apple|jabłko|🍎
+banana|banan|🍌
+cabbage|kapusta|🥬
+carrot|marchewka|🥕
+cheese|ser|🧀
+chicken|kurczak|🍗
+ham|szynka|🥓
+honey|miód|🍯
+ice cream|lody|🍦
+pear|gruszka|🍐
+sausage|kiełbaska|🌭
+tomato|pomidor|🍅
+muffin|babeczka|🧁`) },
+  { id: "bt1-09", grp: "Bugs Team 1", title: "Unit 6: A family pet", words: W(`mummy|mama|👩
+daddy|tata|👨
+sister|siostra|👧
+brother|brat|👦
+grandma|babcia|👵
+grandpa|dziadek|👴
+baby|niemowlę|👶
+family|rodzina|👪
+funny|zabawny|🤪
+shy|nieśmiały|🙈
+noisy|hałaśliwy|📢
+friendly|przyjazny|🤗`) },
+  { id: "bt1-10", grp: "Bugs Team 1", title: "Goodbye, Bugs Team! – wakacje", words: W(`country|wieś|🌾
+lake|jezioro|🏞️
+mountains|góry|⛰️
+sea|morze|🌊
+holiday|wakacje|🏖️
+glow-worm|świetlik|✨`) },
+  { id: "bt1-11", grp: "Bugs Team 1", title: "Halloween", words: W(`cat|kot|🐈‍⬛
+bat|nietoperz|🦇
+ghost|duch|👻
+pumpkin|dynia|🎃
+witch|czarownica|🧙‍♀️`) },
+  { id: "bt1-12", grp: "Bugs Team 1", title: "Christmas", words: W(`bell|dzwonek|🔔
+Christmas tree|choinka|🎄
+Father Christmas|Święty Mikołaj|🎅
+present|prezent|🎁
+sleigh|sanie|🛷
+star|gwiazda|⭐`) },
+  { id: "bt1-13", grp: "Bugs Team 1", title: "Easter", words: W(`basket|koszyk|🧺
+chick|kurczątko|🐣
+Easter egg|pisanka|🥚
+flowers|kwiaty|💐
+rabbit|królik|🐰`) },
+  { id: "bt2-01", grp: "Bugs Team 2", title: "Unit 1: Mr Beetle's new clothes – ubrania", words: W(`coat|płaszcz|🧥
+jumper|sweter|🧶
+shoes|buty|👟
+shorts|krótkie spodenki|🩳
+skirt|spódnica|
+trousers|spodnie|👖
+T-shirt|koszulka|👕`) },
+  { id: "bt2-02", grp: "Bugs Team 2", title: "Unit 1: Mr Beetle's new clothes – pory roku i pogoda", words: W(`spring|wiosna|🌷
+summer|lato|🏖️
+autumn|jesień|🍂
+winter|zima|⛄
+cloudy|pochmurno|☁️
+rainy|deszczowo|🌧️
+sunny|słonecznie|☀️
+snowy|śnieżnie|❄️
+cold|zimno|🥶`) },
+  { id: "bt2-03", grp: "Bugs Team 2", title: "Unit 2: The moon is in the river – farma", words: W(`cow|krowa|🐮
+duck|kaczka|🦆
+goat|koza|🐐
+hen|kura|🐔
+horse|koń|🐴
+sheep|owca|🐑
+cat|kot|🐱
+farm|farma|🏡
+river|rzeka|🏞️
+boat|łódka|⛵`) },
+  { id: "bt2-04", grp: "Bugs Team 2", title: "Unit 2: The moon is in the river – młode zwierząt", words: W(`calf|cielę|🐄
+chick|kurczątko|🐥
+duckling|kaczątko|🐤
+foal|źrebię|🐎
+kitten|kotek|🐈
+lamb|jagnię|🐑
+puppy|szczeniak|🐶`) },
+  { id: "bt2-05", grp: "Bugs Team 2", title: "Unit 3: Ant and Grasshopper – pokoje", words: W(`bathroom|łazienka|🛁
+bedroom|sypialnia|🛏️
+dining room|jadalnia|🍽️
+hall|przedpokój|🚪
+kitchen|kuchnia|🍳
+living room|salon|🛋️
+toilet|toaleta|🚽`) },
+  { id: "bt2-06", grp: "Bugs Team 2", title: "Unit 3: Ant and Grasshopper – meble i domy", words: W(`cupboard|szafka|🗄️
+desk|biurko|
+fridge|lodówka|🧊
+lamp|lampa|💡
+shelf|półka|📚
+shower|prysznic|🚿
+castle|zamek|🏰
+flat|mieszkanie|🏢
+houseboat|łódź mieszkalna|🛥️
+treehouse|domek na drzewie|🌳`) },
+  { id: "bt2-07", grp: "Bugs Team 2", title: "Unit 4: Crocodile tears – ciało i ból", words: W(`back|plecy|
+neck|szyja|
+toe|palec u nogi|🦶
+tooth|ząb|🦷
+tummy|brzuch|
+finger|palec|☝️
+headache|ból głowy|🤕
+toothache|ból zęba|😖
+earache|ból ucha|👂`) },
+  { id: "bt2-08", grp: "Bugs Team 2", title: "Unit 4: Crocodile tears – jak się czuję", words: W(`bored|znudzony|🥱
+hot|gorąco|🥵
+cold|zimno|🥶
+hungry|głodny|🤤
+thirsty|spragniony|🥤
+tired|zmęczony|😴`) },
+  { id: "bt2-09", grp: "Bugs Team 2", title: "Unit 5: The wild wasp", words: W(`cabbage|kapusta|🥬
+chips|frytki|🍟
+meatballs|klopsiki|🧆
+pasta|makaron|🍝
+pizza|pizza|🍕
+salad|sałatka|🥗
+soup|zupa|🍲
+tea|herbata|🍵
+breakfast|śniadanie|🥣
+lunch|lunch, drugie śniadanie|🥪
+dinner|obiad, kolacja|🍽️
+biscuits|herbatniki|🍪
+apple pie|szarlotka|🥧
+eggs|jajka|🥚`) },
+  { id: "bt2-10", grp: "Bugs Team 2", title: "Unit 6: Holiday surprise – miejsca", words: W(`cinema|kino|🎬
+funfair|wesołe miasteczko|🎡
+museum|muzeum|🏛️
+sports centre|centrum sportowe|🏟️
+swimming pool|basen|🏊
+water park|aquapark|💦
+zoo|zoo|🦓
+castle|zamek|🏰`) },
+  { id: "bt2-11", grp: "Bugs Team 2", title: "Unit 6: Holiday surprise – czynności", words: W(`play football|grać w piłkę|⚽
+ride a bike|jeździć na rowerze|🚴
+roller-skate|jeździć na wrotkach|🛼
+swim|pływać|🏊
+walk|spacerować|🚶
+sing|śpiewać|🎤
+jump|skakać|🦘
+run|biegać|🏃`) },
+  { id: "bt2-12", grp: "Bugs Team 2", title: "Goodbye, Bugs Team! – transport", words: W(`bike|rower|🚲
+boat|łódka|⛵
+coach|autokar|🚌
+plane|samolot|✈️
+train|pociąg|🚆`) },
+  { id: "bt2-13", grp: "Bugs Team 2", title: "Christmas", words: W(`light|lampka|💡
+paper chain|łańcuch z papieru|🔗
+snowflake|płatek śniegu|❄️
+star|gwiazda|⭐
+bell|dzwonek|🔔
+Christmas tree|choinka|🎄`) },
+  { id: "bt2-14", grp: "Bugs Team 2", title: "Carnival", words: W(`clown|klaun|🤡
+dancer|tancerka|💃
+monster|potwór|👾
+prince|książę|🤴
+princess|księżniczka|👸`) },
+  { id: "bt2-15", grp: "Bugs Team 2", title: "St Valentine's Day", words: W(`card|kartka|💌
+heart|serce|❤️
+message|wiadomość|✉️
+rose|róża|🌹
+violet|fiołek|💜`) },
+  { id: "bt2-16", grp: "Bugs Team 2", title: "Easter", words: W(`basket|koszyk|🧺
+Easter bunny|zajączek wielkanocny|🐰
+Easter chick|kurczaczek wielkanocny|🐣
+Easter egg|pisanka|🥚
+flowers|kwiaty|💐`) },
+  { id: "bt3-01", grp: "Bugs Team 3", title: "Unit 1: On safari – zwierzęta", words: W(`kangaroo|kangur|🦘
+rhino|nosorożec|🦏
+cheetah|gepard|🐆
+tiger|tygrys|🐯
+whale|wieloryb|🐋
+gorilla|goryl|🦍
+shark|rekin|🦈
+lizard|jaszczurka|🦎`) },
+  { id: "bt3-02", grp: "Bugs Team 3", title: "Unit 1: On safari – gdzie żyją", words: W(`jungle|dżungla|🌴
+desert|pustynia|🏜️
+sea|morze|🌊
+grasslands|sawanna, łąki|🌾
+river|rzeka|🏞️`) },
+  { id: "bt3-03", grp: "Bugs Team 3", title: "Unit 2: What's the matter, Tiger?", words: W(`whiskers|wąsy (u zwierzęcia)|
+tongue|język|👅
+teeth|zęby|🦷
+wings|skrzydła|🦋
+tail|ogon|
+claws|pazury|🐾
+sharp|ostry|🔪
+strong|silny|💪
+long|długi|📏
+short|krótki|🤏`) },
+  { id: "bt3-04", grp: "Bugs Team 3", title: "Unit 3: Talent show", words: W(`dance|tańczyć|💃
+sing|śpiewać|🎤
+play the guitar|grać na gitarze|🎸
+make models|robić modele|🛠️
+skateboard|jeździć na deskorolce|🛹
+play tennis|grać w tenisa|🎾
+play basketball|grać w koszykówkę|🏀
+rollerblade|jeździć na rolkach|🛼
+ride a bike|jeździć na rowerze|🚴
+play football|grać w piłkę|⚽`) },
+  { id: "bt3-05", grp: "Bugs Team 3", title: "Unit 4: My busy day – codzienne czynności", words: W(`get up|wstawać|⏰
+get dressed|ubierać się|👕
+have breakfast|jeść śniadanie|🥣
+brush my teeth|myć zęby|🪥
+go to school|iść do szkoły|🏫
+have lunch|jeść lunch|🥪
+have a shower|brać prysznic|🚿
+go to bed|iść spać|🛏️`) },
+  { id: "bt3-06", grp: "Bugs Team 3", title: "Unit 4: My busy day – zawody", words: W(`teacher|nauczyciel|🧑‍🏫
+firefighter|strażak|🧑‍🚒
+doctor|lekarz|🧑‍⚕️
+shop assistant|sprzedawca|🛒
+police officer|policjant|👮
+vet|weterynarz|🐕`) },
+  { id: "bt3-07", grp: "Bugs Team 3", title: "Unit 5: Let's go shopping – sklepy", words: W(`toy shop|sklep z zabawkami|🧸
+bakery|piekarnia|🥖
+pet shop|sklep zoologiczny|🐾
+bookshop|księgarnia|📚
+sweet shop|sklep ze słodyczami|🍬
+shoe shop|sklep obuwniczy|👞
+clothes shop|sklep odzieżowy|👗
+market|targ|🧺`) },
+  { id: "bt3-08", grp: "Bugs Team 3", title: "Unit 5: Let's go shopping – w mieście", words: W(`school|szkoła|🏫
+hotel|hotel|🏨
+hospital|szpital|🏥
+post office|poczta|🏤
+restaurant|restauracja|🍽️
+train station|dworzec kolejowy|🚉`) },
+  { id: "bt3-09", grp: "Bugs Team 3", title: "Unit 6: Going on holiday – co robimy", words: W(`taking photos|robienie zdjęć|📸
+flying a kite|puszczanie latawca|🪁
+having a picnic|piknik|🧺
+fishing|łowienie ryb|🎣
+collecting shells|zbieranie muszelek|🐚
+building a sandcastle|budowanie zamku z piasku|🏰
+snorkelling|nurkowanie z rurką|🤿
+making a fire|rozpalanie ogniska|🔥`) },
+  { id: "bt3-10", grp: "Bugs Team 3", title: "Unit 6: Going on holiday – gdzie", words: W(`beach|plaża|🏖️
+mountains|góry|⛰️
+forest|las|🌲
+lake|jezioro|🏞️
+city|miasto|🏙️
+village|wieś|🏘️`) },
+  { id: "bt3-11", grp: "Bugs Team 3", title: "Goodbye, Bugs Team! – na wyjazd", words: W(`backpack|plecak|🎒
+suitcase|walizka|🧳
+passport|paszport|🛂
+camera|aparat|📷
+wallet|portfel|👛
+ticket|bilet|🎫
+rope|lina|🪢
+whistle|gwizdek|`) },
+  { id: "bt3-12", grp: "Bugs Team 3", title: "Christmas", words: W(`Christmas stockings|świąteczne skarpety|🧦
+turkey|indyk|🦃
+Christmas pudding|świąteczny pudding|🍮
+Christmas tree|choinka|🎄
+lights|lampki|💡
+presents|prezenty|🎁
+Father Christmas|Święty Mikołaj|🎅
+stars|gwiazdy|⭐`) },
+  { id: "bt3-13", grp: "Bugs Team 3", title: "Pancake Day", words: W(`pancakes|naleśniki|🥞
+flour|mąka|🌾
+milk|mleko|🥛
+butter|masło|🧈
+egg|jajko|🥚
+pan|patelnia|🍳
+bowl|miska|🥣`) }
+);
 const TYPES = [["fiszki", "Fiszki", "🃏"], ["memory", "Memory", "🧠"], ["dopasuj", "Dopasuj obrazek", "🔗"], ["quiz", "Koło fortuny", "🎡"], ["literki", "Rozsypanka literowa", "🔤"]];
 
 const CSS = `.gm{--g1:#6d3fc0;--g2:#f2b705;font-family:inherit;max-width:760px;margin:0 auto;padding:4px 0 30px;user-select:none;-webkit-user-select:none}
