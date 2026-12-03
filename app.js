@@ -1025,7 +1025,7 @@ function appResultFor(sid, testId) {
   let best = null;
   for (const a of Object.values(S.data.assignments || {})) {
     if (a.testId !== testId || (a.studentId && a.studentId !== sid) || a.only) continue;
-    const r = S.data.results[a.id]; if (r && typeof r.score === "number" && r.max) { if (!best || String(r.submittedAt || r.doneAt || "") > String(best.submittedAt || best.doneAt || "")) best = r; }
+    const r = S.data.results[a.id]; if (r && typeof r.score === "number" && r.max) { if (!best || String(r.submittedAt || r.doneAt || "") > String(best.submittedAt || best.doneAt || "")) best = { ...r, aid: a.id }; }
   }
   if (!best) return null;
   return best.firstScore != null && best.firstMax ? { ...best, score: best.firstScore, max: best.firstMax, corrected: { score: best.score, max: best.max } } : best;
@@ -1036,7 +1036,7 @@ function maturaCell(sid, sh, topics) {
     const def = (window.PE_ARKUSZE || []).find(x => x.id === sh.id); const nOpen = def ? def.questions.filter(q => q.type === "open" && !q.removed).length : 0;
     const pend = r1 && nOpen ? nOpen - Object.keys(r1.openPts || {}).filter(k => !(def.questions[k] || {}).removed).length : 0;
     const one = r => r ? { pct: Math.round(r.score / r.max * 100), pts: r.score, max: r.max, app: true } : null;
-    return { pct: Math.round(sc / mx * 100), pts: sc, max: mx, app: true, pend: Math.max(0, pend), part: sh.listen && !(r1 && r2) ? (r1 ? "bez słuchania" : "tylko słuchanie") : "", zad: one(r1) && { ...one(r1), pend: Math.max(0, pend) }, sl: one(r2), fix: (r1 && r1.corrected) || null }; }
+    return { pct: Math.round(sc / mx * 100), pts: sc, max: mx, app: true, pend: Math.max(0, pend), part: sh.listen && !(r1 && r2) ? (r1 ? "bez słuchania" : "tylko słuchanie") : "", zad: one(r1) && { ...one(r1), pend: Math.max(0, pend) }, sl: one(r2), fix: (r1 && r1.corrected) || null, a1: r1 ? r1.aid : null, a2: r2 ? r2.aid : null }; }
   const x = (topics || {})[sh.key]; if (x && typeof x.pct === "number") return { pct: x.pct, pts: x.pts, max: x.max, app: false };
   return null;
 }
@@ -1053,6 +1053,11 @@ function maturaTable(kind, list, progOf, selAct) {
       + line("", "razem", cells, true); }).join("");
   return `<section class="panel"><h2>${MATURA_NAME[kind]}</h2><p class="small muted">${eng ? "Dla każdego ucznia: wynik z zadań (bez słuchania), ze słuchania i razem; wynik wpisany ręcznie widać tylko w „razem”. " : ""}${MATURA_GROUP[kind] ? "Arkusze ułożone od najstarszego, próbne CKE (grudzień / marzec) są w swoich miejscach i mają podpis „CKE”. " : ""}Liczy się pierwsza wersja – „poprawa błędnych” nie zmienia wyniku. Jeśli zadasz cały arkusz jeszcze raz, w tabeli pojawi się nowszy wynik.</p><div class="tablewrap"><table class="compact"><thead><tr><th>Uczeń</th>${eng ? "<th>Część</th>" : ""}<th>Zrobione</th><th>Średnia</th>${sh.map(x => `<th title="${esc(sheetLabel(x))}"${x.cke ? ' style="background:var(--accent-soft)"' : ""}>${x.n}<br><span class="small muted" style="font-weight:400">${esc(x.when.replace(/(\S+)\s+20(\d\d)/, (m, a, b) => a.slice(0, 3) + " " + b))}${x.cke ? "<br>CKE" : ""}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
+function maturaLinks(c, act) {
+  if (!c || !c.app) return "";
+  const b = (id, l) => id ? `<button class="btn sm ghost" data-act="${act}" data-id="${id}">${l}</button>` : "";
+  return c.a1 && c.a2 ? b(c.a1, "🔍 Zadania") + b(c.a2, "🎧 Słuchanie") : b(c.a1 || c.a2, "🔍 Zobacz odpowiedzi");
+}
 function maturaRows(kind, sid, topics, attr) {
   const sh = maturaSheets(kind); const P = attr === "m" ? ["mpts", "mmax"] : ["epts", "emax"];
   return sh.map(x => { const app = maturaCell(sid, x, {}); const t = (topics || {})[x.key] || {};
@@ -1060,7 +1065,7 @@ function maturaRows(kind, sid, topics, attr) {
     const newMax = rm.length ? maxTest(def) + openMax(def) : null;
     const dflt = typeof t.max === "number" ? t.max : (newMax || (attr === "m" ? mathMaxDefault(x.key) : null));
     const rmNote = rm.length && !app ? `<span class="small" style="flex-basis:100%;color:var(--warn,#b45309)">Bez zadań ${esc([...new Set(rm)].join(", "))} (poza wymaganiami od 2025) – licz na ${newMax} pkt${typeof t.max === "number" && t.max !== newMax ? `, teraz wpisane na ${t.max}` : ""}.</span>` : "";
-    return `<div class="row" style="flex-wrap:wrap"><span class="num">${x.n}</span><span class="grow"><b>${x.cke ? "Próbna CKE" : "Matura"} ${esc(x.when)}</b></span>
+    return `<div class="row" style="flex-wrap:wrap"><span class="num">${x.n}</span><span class="grow"><b>${x.cke ? "Próbna CKE" : "Matura"} ${esc(x.when)}</b></span>${maturaLinks(app, "viewResult")}
     ${app ? `<span class="small muted">w aplikacji: ${app.pts}/${app.max} pkt${app.part ? " (" + app.part + ")" : ""}${app.pend ? ` · ${app.pend} zad. otwartych do oceny` : ""}</span>${app.pend ? pendChip(app.pend) : pctChip(app.pct)}` : `<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input type="number" min="0" step="0.5" inputmode="decimal" data-${P[0]}="${x.key}" value="${typeof t.pts === "number" ? t.pts : ""}" placeholder="pkt" style="width:72px" aria-label="Punkty: ${esc(sheetLabel(x))}"><span class="muted">na</span><input type="number" min="1" step="0.5" inputmode="decimal" data-${P[1]}="${x.key}" value="${dflt ?? ""}" placeholder="max" style="width:72px" aria-label="Maksimum: ${esc(sheetLabel(x))}"><span class="muted small">pkt</span></span>${pctChip(t.pct)}`}${rmNote}</div>`; }).join("");
 }
 function studentMatury() {
@@ -1068,7 +1073,7 @@ function studentMatury() {
   for (const kind of ["E", "M", "P", "R"]) {
     const topics = ((kind === "M" || kind === "E" ? S.data.mathP : S.data.engP) || {}).topics || {};
     const done = maturaSheets(kind).map(x => [x, maturaCell(me.id || S.user.studentId, x, topics)]).filter(([, c]) => c);
-    if (done.length) out.push(`<h3 style="margin:10px 0 4px">${{ E: "Egzamin ósmoklasisty – matematyka", M: "Matematyka", P: "Angielski – poziom podstawowy", R: "Angielski – poziom rozszerzony" }[kind]} ${maturaAvg(done.map(d => d[1])) === null ? "" : `<span class="small muted">· średnia ${maturaAvg(done.map(d => d[1]))}%</span>`}</h3><div class="tablewrap"><table><thead><tr><th>Arkusz</th><th>Punkty</th><th>Wynik</th></tr></thead><tbody>${done.map(([x, c]) => `<tr><td>${esc(sheetLabel(x))}</td><td>${c.pend ? '<span class="small muted">czeka na ocenę zadań otwartych</span>' : `${c.pts}/${c.max}`}</td><td>${c.pend ? pendChip(c.pend) : pctChip(c.pct)}</td></tr>`).join("")}</tbody></table></div>`);
+    if (done.length) out.push(`<h3 style="margin:10px 0 4px">${{ E: "Egzamin ósmoklasisty – matematyka", M: "Matematyka", P: "Angielski – poziom podstawowy", R: "Angielski – poziom rozszerzony" }[kind]} ${maturaAvg(done.map(d => d[1])) === null ? "" : `<span class="small muted">· średnia ${maturaAvg(done.map(d => d[1]))}%</span>`}</h3><div class="tablewrap"><table><thead><tr><th>Arkusz</th><th>Punkty</th><th>Wynik</th></tr></thead><tbody>${done.map(([x, c]) => `<tr><td>${esc(sheetLabel(x))}${c.app ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${maturaLinks(c, "openTest")}</div>` : ""}</td><td>${c.pend ? '<span class="small muted">czeka na ocenę zadań otwartych</span>' : `${c.pts}/${c.max}`}</td><td>${c.pend ? pendChip(c.pend) : pctChip(c.pct)}</td></tr>`).join("")}</tbody></table></div>`);
   }
   return out.length ? `<section class="panel"><h2>Arkusze egzaminacyjne – Twoje wyniki</h2>${out.join("")}</section>` : "";
 }
