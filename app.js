@@ -77,8 +77,8 @@ async function fbBackend() {
     logout: () => A.signOut(auth),
     reset: e => A.sendPasswordResetEmail(auth, e),
     async get(c, id) { const s = await F.getDoc(F.doc(db, c, id)); return s.exists() ? { ...s.data(), id: s.id } : null; },
-    async list(c, f) { const q = f ? F.query(F.collection(db, c), F.where(f[0], "==", f[1])) : F.collection(db, c); const s = await F.getDocs(q); return s.docs.map(d => ({ ...d.data(), id: d.id })); },
-    async since(c, field, iso) { const s = await F.getDocs(F.query(F.collection(db, c), F.where(field, ">", iso))); return s.docs.map(d => ({ ...d.data(), id: d.id })); },
+    async list(c, f) { const q = f ? F.query(F.collection(db, c), F.where(f[0], "==", f[1])) : F.collection(db, c); const s = await F.getDocs(q); if (s.metadata && s.metadata.fromCache) throw new Error("Brak połączenia z internetem – spróbuj za chwilę."); return s.docs.map(d => ({ ...d.data(), id: d.id })); },
+    async since(c, field, iso) { const s = await F.getDocs(F.query(F.collection(db, c), F.where(field, ">", iso))); if (s.metadata && s.metadata.fromCache) throw new Error("Brak połączenia z internetem – spróbuj za chwilę."); return s.docs.map(d => ({ ...d.data(), id: d.id })); },
     set: (c, id, d) => F.setDoc(F.doc(db, c, id), d),
     update: (c, id, d) => F.setDoc(F.doc(db, c, id), d, { merge: true }),
     del: (c, id) => F.deleteDoc(F.doc(db, c, id)),
@@ -296,10 +296,12 @@ async function loadAdmin(light) {
     try { localStorage.setItem("pe_full_light", String(Date.now())); } catch (x) { }
     const L = ["students", "assignments", "results", "planState", "mathProgress", "lessons", "payments", "engProgress"];
     const got = await Promise.all(L.map(c => B.list(c)));
+    if (!got[0].length && Object.keys(S.data.students || {}).length) throw new Error("pusta lista uczniów – zostawiam poprzednie dane");
     L.forEach((c, i) => { S.data[c] = by(got[i]); });
     return;
   }
   const [students, plans, assignments, results, planState, mathProgress, materials, lessons, payments, engProgress] = await Promise.all(["students", "plans", "assignments", "results", "planState", "mathProgress", "materials", "lessons", "payments", "engProgress"].map(c => B.list(c)));
+  if (!students.length && !DEMO && S.data && Object.keys(S.data.students || {}).length) throw new Error("pusta lista uczniów – zostawiam poprzednie dane");
   // testy z bazy pobieramy tylko te potrzebne (zadane, z wynikami albo istniejące tylko w bazie) – pełna lista testów to kilka MB
   let fsOnly = []; try { fsOnly = JSON.parse(localStorage.getItem("pe_fs_only") || "[]"); } catch (x) { }
   const need = [...new Set([...assignments.map(a => a.testId), ...results.map(r => r.testId), ...fsOnly].filter(Boolean))];
@@ -2753,6 +2755,7 @@ const cacheKey = u => u ? "data:" + (u.uid || u.email || u.role) + (u.studentIds
 let cacheTimer = null, WRITE_SEQ = 0;
 function saveCache(now) {
   if (DEMO || !S.user || !S.data || S.preview) return;
+  if (S.user.role === "admin" && !Object.keys(S.data.students || {}).length) return;
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
     try {
