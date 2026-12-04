@@ -2790,7 +2790,7 @@ window.addEventListener("pagehide", () => saveCache(true));
       let cached = false; try { cached = await loadCache(u); } catch (e) { cached = false; }
       if (cached) {
         restoreLoc(); render(); afterRestoreRender();
-        fresh().then(() => { if (S.user !== u) return; lastRefresh = Date.now(); if (safeToRerender()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }).catch(e => console.warn("fresh load", e));
+        fresh().then(() => { if (S.user !== u) return; lastRefresh = Date.now(); if (safeToRerender()) { const y = window.scrollY; render(); window.scrollTo(0, y); } }).catch(e => { console.warn("fresh load", e); toast("Nie udało się pobrać danych: " + errMsg(e) + (e && e.code ? " (" + e.code + ")" : "")); });
         return;
       }
       root.innerHTML = frame('<p class="empty">Ładowanie…</p>');
