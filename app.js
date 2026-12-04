@@ -699,8 +699,14 @@ function redoBadge(a, r) {
   if (r && r.firstScore != null && !a.only) h += ` <span class="chip" title="Wynik po poprawie, pierwotnie ${r.firstScore}/${r.firstMax ?? r.max}">było ${r.firstScore}/${r.firstMax ?? r.max}</span>`;
   return h;
 }
+/* Poprawa i poprawa poprawy to jeden łańcuch: zawsze liczymy od PIERWOTNEGO zadania (wyniki poprawek i tak się do niego scalają). */
+function chainRoot(a) { let x = a, g = 0; while (x && x.redoOf && S.data.assignments[x.redoOf] && g++ < 20) x = S.data.assignments[x.redoOf]; return x; }
+const chainRedos = root => root ? Object.values(S.data.assignments || {}).filter(x => x.redoOf && x.id !== root.id && chainRoot(x) === root).sort((x, y) => String(x.createdAt || "").localeCompare(String(y.createdAt || ""))) : [];
+const chainPending = root => chainRedos(root).filter(x => !S.data.results[x.id]);
+/* Co zaznaczyć do poprawy: po wcześniejszej poprawie – tylko jej zadania, które dalej są źle; inaczej wszystkie błędne. */
+function redoPick(root, t, r) { const w = wrongIdx(t, r); const done = chainRedos(root).filter(x => S.data.results[x.id]); const last = done[done.length - 1]; if (!last || !last.only) return w; const o = new Set(last.only); return w.filter(i => o.has(i)); }
 function redoInfo(a) {
-  return redosOf(a).map(x => { const r = S.data.results[x.id]; const n = (x.only || []).length;
+  return chainRedos(chainRoot(a)).map(x => { const r = S.data.results[x.id]; const n = (x.only || []).length;
     return `<span class="chip ${r ? "ok" : "warn"}" style="white-space:nowrap">Zadano ponownie: ${n} ${plural(n, "zadanie", "zadania", "zadań")}${x.due ? " · termin " + fmtDate(x.due) : ""} · ${r ? (resPend(r) ? "zrobione · ⚠️ do oceny" : `zrobione ${r.score}/${r.max}`) : "czeka"}</span>`; }).join("");
 }
 function subsetTest(t, only) {
@@ -725,13 +731,14 @@ function wrongIdx(t, r) {
   return out;
 }
 function redoTestModal() {
-  const v = S.view; const a = v.assignment; const r = v.result; const t = v.test; const sid = a.studentId;
-  const wrong = new Set(wrongIdx(t, r));
+  const v = S.view; const a = chainRoot(v.assignment) || v.assignment; const r = S.data.results[a.id] || v.result; const t = testForAssign(a) || v.test; const sid = a.studentId;
+  if (chainPending(a).length) { toast("Poprawa jest już zadana i czeka na ucznia."); return; }
+  const wrong = new Set(wrongIdx(t, r)), pick = new Set(redoPick(a, t, r));
   const orig = i => (t.questions[i]._orig ?? i);
   openModal({ title: `Zadaj ponownie błędne: ${t.title}`, submit: "Zadaj zaznaczone", wide: true, body: `
-  <p class="small muted">Zaznaczone są zadania za mniej niż pełne punkty (u otwartych także te jeszcze nieocenione). Możesz odznaczyć albo dodać inne.</p>
+  <p class="small muted">${chainRedos(a).some(x => S.data.results[x.id]) ? "Zaznaczone są zadania z ostatniej poprawy, które dalej wyszły źle. Oznaczenie „źle” widać przy wszystkich błędnych zadaniach z całego testu – możesz dodać inne." : "Zaznaczone są zadania za mniej niż pełne punkty (u otwartych także te jeszcze nieocenione). Możesz odznaczyć albo dodać inne."}</p>
   <div class="acts"><button type="button" class="btn sm ghost" data-allw="1">zaznacz wszystkie</button><button type="button" class="btn sm ghost" data-allw="0">odznacz wszystkie</button></div>
-  <div style="display:flex;flex-wrap:wrap;gap:6px 14px">${t.questions.map((q, i) => q.removed ? "" : `<label class="check" style="min-width:96px"><input type="checkbox" name="w" value="${orig(i)}" ${wrong.has(i) ? "checked" : ""}> ${esc((q.label || "Zadanie " + (i + 1)).replace(/^Zadanie\s*/, "").replace(/\.$/, ""))}${wrong.has(i) ? ' <span class="chip bad" style="padding:0 6px">źle</span>' : ""}</label>`).join("")}</div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px 14px">${t.questions.map((q, i) => q.removed ? "" : `<label class="check" style="min-width:96px"><input type="checkbox" name="w" value="${orig(i)}" ${pick.has(i) ? "checked" : ""}> ${esc((q.label || "Zadanie " + (i + 1)).replace(/^Zadanie\s*/, "").replace(/\.$/, ""))}${wrong.has(i) ? ' <span class="chip bad" style="padding:0 6px">źle</span>' : ""}</label>`).join("")}</div>
   <label class="f">Termin wykonania<input type="date" name="due" value="${defaultDue(sid)}" data-due></label>
   <div class="acts"><span class="small muted">Termin:</span><button type="button" class="btn sm ghost" data-due-set="next">do następnej lekcji</button><button type="button" class="btn sm ghost" data-due-set="week">za tydzień</button><button type="button" class="btn sm ghost" data-due-set="none">bez terminu</button><span class="small muted" data-due-info>${dueInfo(sid)}</span></div>
   <input type="hidden" name="sid" value="${sid}">`,
@@ -880,7 +887,9 @@ function renderTest() {
     const og = openSum(t, r.openPts);
     const pd = resPend(r); top = `<div class="scorecard"><span class="score">${pd ? "⚠️" : `${r.score}/${r.max}`}</span><div><b>${pd ? "Wynik pojawi się po sprawdzeniu zadań otwartych" : `${pct(r.score, r.max)}%`}${r.firstScore != null && !v.assignment?.only ? ` <span class="chip ok" style="vertical-align:middle">poprawione · pierwotnie ${r.firstScore}/${r.firstMax ?? r.max}</span>` : ""}</b><p class="small muted">${op ? `${t.subject === "ang" ? "Sprawdzane automatycznie" : "Zadania zamknięte"}: ${cs ?? "–"}/${cm ?? "–"} pkt · ${t.subject === "ang" ? "wypowiedź pisemna" : "zadania otwarte"}: ${graded ? `${og}/${op} pkt${graded < nOpen ? ` (sprawdzone ${graded} z ${nOpen})` : ""}` : `${op} pkt – ${t.subject === "ang" ? "czeka" : "czekają"} na sprawdzenie`}` : "Przejrzyj wyjaśnienia przy pytaniach, zwłaszcza tam, gdzie jest „Źle”."}</p></div></div>`;
   } else top = `<div class="notice small">Podgląd z kluczem odpowiedzi i wyjaśnieniami.</div>`;
-  root.innerHTML = frame(`<div class="head"><div><button class="btn sm ghost" data-act="back" style="justify-self:start">← Wróć</button><p class="eyebrow">${esc(t.topic || "")}${t.level ? " · " + esc(t.level) : ""}</p><h1>${v.assignment && v.assignment.only ? "Poprawa: " : ""}${esc(t.title)}</h1>${v.assignment && v.assignment.only ? `<p class="small muted">Tylko zadania, które poprzednio wyszły źle (${v.assignment.only.length}).</p>` : ""}${v.who ? `<p class="muted">${esc(v.who)}</p>` : ""}</div>${v.mode === "key" && S.user.role === "admin" && !S.preview ? `<div class="acts"><button class="btn primary" data-act="giveTest" data-id="${esc(t.id)}">Zadaj uczniowi</button></div>` : ""}${v.mode === "result" && S.user.role === "admin" && !S.preview && v.result ? `<div class="acts" style="flex-direction:column;align-items:flex-end;gap:6px">${redoInfo(v.assignment)}<button class="btn ${redosOf(v.assignment).length ? "ghost" : "mustard"}" data-act="redoTest">${redosOf(v.assignment).length ? "Zadaj ponownie jeszcze raz" : "Zadaj ponownie błędne"} (${wrongIdx(t, v.result).length})</button></div>` : ""}</div>
+  root.innerHTML = frame(`<div class="head"><div><button class="btn sm ghost" data-act="back" style="justify-self:start">← Wróć</button><p class="eyebrow">${esc(t.topic || "")}${t.level ? " · " + esc(t.level) : ""}</p><h1>${v.assignment && v.assignment.only ? "Poprawa: " : ""}${esc(t.title)}</h1>${v.assignment && v.assignment.only ? `<p class="small muted">Tylko zadania, które poprzednio wyszły źle (${v.assignment.only.length}).</p>` : ""}${v.who ? `<p class="muted">${esc(v.who)}</p>` : ""}</div>${v.mode === "key" && S.user.role === "admin" && !S.preview ? `<div class="acts"><button class="btn primary" data-act="giveTest" data-id="${esc(t.id)}">Zadaj uczniowi</button></div>` : ""}${v.mode === "result" && S.user.role === "admin" && !S.preview && v.result ? `<div class="acts" style="flex-direction:column;align-items:flex-end;gap:6px">${redoInfo(v.assignment)}${(() => { const ro = chainRoot(v.assignment), rr = S.data.results[ro.id] || v.result, tt = testForAssign(ro) || t, n = chainRedos(ro).length;
+    if (chainPending(ro).length) return `<span class="small muted" style="max-width:320px;text-align:right">Poprawa jest już zadana i czeka na ucznia. Następną zadasz, gdy ją odda (albo usuń tamtą w „Zadaniach”).</span>`;
+    return `<button class="btn ${n ? "ghost" : "mustard"}" data-act="redoTest">${n ? "Zadaj poprawę jeszcze raz" : "Zadaj ponownie błędne"} (${redoPick(ro, tt, rr).length})</button>`; })()}</div>` : ""}</div>
   ${top}<div class="sheet">${t.instructions ? `<p class="muted">${esc(t.instructions)}</p>` : ""}${ytBox(t)}${testBody(t, v.answers, v.mode)}</div>${bottom}`);
 }
 async function submitTest() {
@@ -2496,7 +2505,7 @@ root.addEventListener("click", async e => {
     else if (act === "mathRemove") { if (!(await ask("Usunąć tę osobę z listy maturzystów z matematyki? Wpisane wyniki zostaną zapisane.", "Usuń z listy"))) return; await B.update("students", el.dataset.id, { mathMatura: false }); S.data.students[el.dataset.id].mathMatura = false; S.selM = "__all"; render(); }
     else if (act === "sel") { S.sel = el.dataset.id; S.showAll = false; render(); }
     else if (act === "toggleAll") { S.showAll = !S.showAll; render(); }
-    else if (act === "redoTest") { redoTestModal(); }
+    else if (act === "redoTest") { await mergeRedos().catch(() => 0); redoTestModal(); }
     else if (act === "redoTopic") { redoTopicModal(el.dataset.subj, el.dataset.k); }
     else if (act === "giveTest") { giveTestModal(el.dataset.id); }
     else if (act === "giveMat") { giveMatModal(S.data.materials[S.view.id]); }
