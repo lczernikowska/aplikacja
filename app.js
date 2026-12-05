@@ -1059,17 +1059,19 @@ function maturaCell(sid, sh, topics) {
   return null;
 }
 function maturaAvg(cells) { const c = cells.filter(x => x && !x.pend); return c.length ? Math.round(c.reduce((a, x) => a + x.pct, 0) / c.length) : null; }
-function maturaTable(kind, list, progOf, selAct) {
+function maturaTable(kind, list0, progOf, selAct) {
   const sh = maturaSheets(kind); if (!sh.length) return "";
+  const skipK = st => (st.skipMat || []).includes(kind); const list = list0.filter(st => !skipK(st)), hidden = list0.filter(skipK);
+  const hidBtn = st => `<button class="btn sm ghost" data-act="matSkip" data-id="${st.id}" data-k="${kind}" data-v="1" title="Nie pokazuj ${esc(st.name)} w tej tabeli (np. nie pisze tego poziomu)" style="padding:2px 6px">✕</button>`;
   const eng = !/mat$|^M$|^E$|e8$/.test(kind);
   const td = (c, i) => `<td title="${esc(sheetLabel(sh[i]))}${c ? ` · ${c.pts}/${c.max} pkt${c.part ? " · " + c.part : ""}${c.pend ? ` · ${c.pend} zad. otwartych czeka na ocenę – wynik niepełny` : ""}${c.fix ? ` · pierwsza wersja (po poprawie: ${c.fix.score}/${c.fix.max})` : ""}${c.app ? " · z aplikacji" : " · wpisane"}` : ""}">${c ? (c.pend ? pendChip(c.pend) : pctChip(c.pct)) : '<span class="muted">–</span>'}</td>`;
   const line = (first, label, cells, strong) => { const av = maturaAvg(cells); return `<tr${strong ? ' class="mrazem"' : ""}>${first}${eng ? `<td class="small">${label}</td>` : ""}<td>${cells.filter(Boolean).length}/${sh.length}</td><td>${av === null ? "–" : pctChip(av)}</td>${cells.map(td).join("")}</tr>`; };
-  const rows = list.map(s => { const cells = sh.map(x => maturaCell(s.id, x, (progOf(s.id) || {}).topics)); const nm = selAct ? `<button class="btn sm ghost" data-act="${selAct}" data-id="${s.id}">${esc(s.name)}</button>` : `<b class="small">${esc(s.name)}</b>`;
+  const rows = list.map(s => { const cells = sh.map(x => maturaCell(s.id, x, (progOf(s.id) || {}).topics)); const nm = (selAct ? `<button class="btn sm ghost" data-act="${selAct}" data-id="${s.id}">${esc(s.name)}</button>` : `<b class="small">${esc(s.name)}</b>`) + hidBtn(s);
     if (!eng) return line(`<td>${nm}</td>`, "", cells);
     return line(`<td rowspan="3" style="vertical-align:top;border-bottom:2px solid #d9cdf0">${nm}</td>`, "zadania", cells.map(c => c ? (c.app ? c.zad : null) : null))
       + line("", "słuchanie", cells.map(c => c ? (c.app ? c.sl : null) : null))
       + line("", "razem", cells, true); }).join("");
-  return `<section class="panel"><h2>${MATURA_NAME[kind]}</h2><p class="small muted">${eng ? "Dla każdego ucznia: wynik z zadań (bez słuchania), ze słuchania i razem; wynik wpisany ręcznie widać tylko w „razem”. " : ""}${MATURA_GROUP[kind] ? "Arkusze ułożone od najstarszego, próbne CKE (grudzień / marzec) są w swoich miejscach i mają podpis „CKE”. " : ""}Liczy się pierwsza wersja – „poprawa błędnych” nie zmienia wyniku. Jeśli zadasz cały arkusz jeszcze raz, w tabeli pojawi się nowszy wynik.</p><div class="tablewrap"><table class="compact"><thead><tr><th>Uczeń</th>${eng ? "<th>Część</th>" : ""}<th>Zrobione</th><th>Średnia</th>${sh.map(x => `<th title="${esc(sheetLabel(x))}"${x.cke ? ' style="background:var(--accent-soft)"' : ""}>${x.n}<br><span class="small muted" style="font-weight:400">${esc(x.when.replace(/(\S+)\s+20(\d\d)/, (m, a, b) => a.slice(0, 3) + " " + b))}${x.cke ? "<br>CKE" : ""}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  return `<section class="panel"><h2>${MATURA_NAME[kind]}</h2><p class="small muted">${eng ? "Dla każdego ucznia: wynik z zadań (bez słuchania), ze słuchania i razem; wynik wpisany ręcznie widać tylko w „razem”. " : ""}${MATURA_GROUP[kind] ? "Arkusze ułożone od najstarszego, próbne CKE (grudzień / marzec) są w swoich miejscach i mają podpis „CKE”. " : ""}Liczy się pierwsza wersja – „poprawa błędnych” nie zmienia wyniku. Jeśli zadasz cały arkusz jeszcze raz, w tabeli pojawi się nowszy wynik.</p><div class="tablewrap"><table class="compact"><thead><tr><th>Uczeń</th>${eng ? "<th>Część</th>" : ""}<th>Zrobione</th><th>Średnia</th>${sh.map(x => `<th title="${esc(sheetLabel(x))}"${x.cke ? ' style="background:var(--accent-soft)"' : ""}>${x.n}<br><span class="small muted" style="font-weight:400">${esc(x.when.replace(/(\S+)\s+20(\d\d)/, (m, a, b) => a.slice(0, 3) + " " + b))}${x.cke ? "<br>CKE" : ""}</span></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${hidden.length ? `<p class="small muted" style="margin-top:8px">Ukryci w tej tabeli: ${hidden.map(st => `${esc(st.name)} <button class="btn sm ghost" data-act="matSkip" data-id="${st.id}" data-k="${kind}" data-v="0" style="padding:2px 6px">pokaż</button>`).join(" · ")}</p>` : ""}</section>`;
 }
 function maturaLinks(c, act) {
   if (!c || !c.app) return "";
@@ -2510,6 +2512,7 @@ root.addEventListener("click", async e => {
     else if (act === "toggleKey") { S.view.showKey = !S.view.showKey; const y = window.scrollY; render(); window.scrollTo(0, y); }
     else if (act === "matCat") { S.matCat = el.dataset.k; render(); }
     else if (act === "engView") { S.engView = el.dataset.k; render(); }
+    else if (act === "matSkip") { const st = S.data.students[el.dataset.id]; if (!st) return; const k = el.dataset.k; const cur = (st.skipMat || []).filter(x => x !== k); try { await patchDoc("students", st.id, { skipMat: el.dataset.v === "1" ? [...cur, k] : cur }); toast(el.dataset.v === "1" ? `${st.name} ukryty w tej tabeli` : `${st.name} znowu widoczny`); render(); } catch (e) { toast(errMsg(e)); } }
     else if (act === "selM") { S.selM = el.dataset.id; render(); window.scrollTo(0, 0); }
     else if (act === "mathDefaults") { for (const id of MATH_DEFAULT.filter(id => S.data.students[id])) { await B.update("students", id, { mathMatura: true }); S.data.students[id].mathMatura = true; } toast("Dodano maturzystów"); render(); }
     else if (act === "mathAdd") { const id = root.querySelector("#mathAddSel").value; if (!id) return; await B.update("students", id, { mathMatura: true }); S.data.students[id].mathMatura = true; S.selM = id; render(); }
