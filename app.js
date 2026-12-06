@@ -958,14 +958,15 @@ function renderMaturzysci() {
   };
   return `<div class="head"><div><p class="eyebrow">Angielski · matura rozszerzona</p><h1>Maturzyści</h1></div></div>
   ${engPills(list)}
-  <section class="panel"><div class="head"><div><h2>${esc(s.name)} <span class="chip mus">cel: ${esc(s.goal || "")}</span></h2><p class="muted small">${esc(plan.schedule || "")}</p></div></div>
+  <section class="panel"><div class="head"><div><h2>${esc(s.name)} ${s.goal ? `<span class="chip mus">cel: ${esc(s.goal)}</span>` : ""}</h2><p class="muted small">${esc(plan.schedule || "")}</p></div>${!(plan.lessons || []).length ? `<button class="btn sm ghost" data-act="engDel" data-id="${s.id}">Usuń z maturzystów</button>` : ""}</div>
   ${plan.profile ? `<p>${esc(plan.profile)}</p>` : ""}
   <div class="stats"><div class="stat"><span class="small muted">Średnia z testów w aplikacji</span><b>${avg === null ? "–" : avg + "%"}</b></div><div class="stat"><span class="small muted">Materiał do</span><b>${esc(plan.materialEnd || "31 mar")}</b></div></div>
   ${plan.approach ? `<details><summary class="small" style="cursor:pointer;color:var(--accent);font-weight:600">Jak pracujemy z tą osobą</summary><ul class="small">${plan.approach.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}</section>
   <div class="pills"><button data-act="engView" data-k="testy" aria-pressed="${S.engView !== "matury"}">Testy z działów 1–14</button><button data-act="engView" data-k="matury" aria-pressed="${S.engView === "matury"}">Matury próbne</button></div>
   ${S.engView === "matury" ? `<section class="panel"><p class="small muted">Wynik z aplikacji (część bez słuchania + słuchanie) pokazuje się sam. Jeśli arkusz był na papierze, wpisz łączne punkty.</p></section>${[["R", "Poziom rozszerzony"], ["P", "Poziom podstawowy"]].filter(([k]) => maturaSheets(k).length).map(([k, h], i) => `<h2${i ? ' style="margin-top:18px"' : ""}>${h}</h2><div class="list">${maturaRows(k, s.id, (S.data.engProgress[s.id] || {}).topics, "e")}</div>`).join("")}` : renderEngTests(s.id)}`;
 }
-const engPills = list => `<div class="pills"><button data-act="sel" data-id="__all" aria-pressed="${S.sel === "__all"}">Przegląd</button>${list.map(x => `<button data-act="sel" data-id="${x.id}" aria-pressed="${x.id === S.sel}">${esc(x.name)}</button>`).join("")}</div>`;
+const engPills = list => { const others = Object.values(S.data.students).filter(x => !S.data.plans[x.id] && !x.archived).sort((a, b) => a.name.localeCompare(b.name, "pl"));
+  return `<div class="pills"><button data-act="sel" data-id="__all" aria-pressed="${S.sel === "__all"}">Przegląd</button>${list.map(x => `<button data-act="sel" data-id="${x.id}" aria-pressed="${x.id === S.sel}">${esc(x.name)}</button>`).join("")}</div>${S.sel === "__all" && others.length ? `<details style="margin:6px 0 10px"><summary class="small muted" style="cursor:pointer">+ Dopisz maturzystę z angielskiego</summary><div class="frow" style="margin-top:6px"><label class="f">Uczeń<select id="engAddSel">${others.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></label><button class="btn" data-act="engAdd">Dopisz</button></div></details>` : ""}`; };
 const ENG_SHORT = ["Czł.", "Dom", "Eduk.", "Praca", "Ż. pryw.", "Żyw.", "Zakupy", "Podr.", "Kult.", "Sport", "Zdrow.", "Nauka", "Przyr.", "Ż. społ."];
 function renderEngOverview(list) {
   const cellOf = x => x && x.done ? (typeof x.pct === "number" ? pctChip(x.pct) : '<span class="chip ok">✓</span>') : '<span class="muted">–</span>';
@@ -2513,6 +2514,8 @@ root.addEventListener("click", async e => {
     else if (act === "toggleKey") { S.view.showKey = !S.view.showKey; const y = window.scrollY; render(); window.scrollTo(0, y); }
     else if (act === "matCat") { S.matCat = el.dataset.k; render(); }
     else if (act === "engView") { S.engView = el.dataset.k; render(); }
+    else if (act === "engAdd") { const id = root.querySelector("#engAddSel").value; if (!id) return; const pl = { lessons: [], createdAt: new Date().toISOString() }; try { await B.set("plans", id, pl); S.data.plans[id] = { ...pl, id }; toast(`${S.data.students[id].name} dopisany do maturzystów z angielskiego`); render(); } catch (e) { toast(errMsg(e)); } }
+    else if (act === "engDel") { const id = el.dataset.id; const pl = S.data.plans[id]; if (!pl || (pl.lessons || []).length) return; if (!(await ask("Usunąć tę osobę z listy maturzystów z angielskiego? Wyniki zostaną zapisane.", "Usuń z listy"))) return; try { await B.del("plans", id); delete S.data.plans[id]; S.sel = "__all"; render(); } catch (e) { toast(errMsg(e)); } }
     else if (act === "matSkip") { const st = S.data.students[el.dataset.id]; if (!st) return; const k = el.dataset.k; const cur = (st.skipMat || []).filter(x => x !== k); try { await patchDoc("students", st.id, { skipMat: el.dataset.v === "1" ? [...cur, k] : cur }); toast(el.dataset.v === "1" ? `${st.name} ukryty w tej tabeli` : `${st.name} znowu widoczny`); render(); } catch (e) { toast(errMsg(e)); } }
     else if (act === "selM") { S.selM = el.dataset.id; render(); window.scrollTo(0, 0); }
     else if (act === "mathDefaults") { for (const id of MATH_DEFAULT.filter(id => S.data.students[id])) { await B.update("students", id, { mathMatura: true }); S.data.students[id].mathMatura = true; } toast("Dodano maturzystów"); render(); }
