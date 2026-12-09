@@ -283,12 +283,14 @@ async function loadAdmin(light) {
   if (light && S.data && S.data.tests) {
     /* Oszczędzanie odczytów bazy (darmowy limit 50 tys./dzień): między pełnymi odświeżeniami (co 30 min) pobieramy tylko nowe wyniki uczniów. */
     let lastFull = 0; try { lastFull = Number(localStorage.getItem("pe_full_light") || 0); } catch (x) { }
-    if (Date.now() - lastFull < 30 * 60000 && B.since) {
+    if (Date.now() - lastFull < 10 * 60000 && B.since) {
       const from = new Date(Math.min(lastRefresh || Date.now(), CACHE_AT || Date.now()) - 5 * 60000).toISOString(); CACHE_AT = 0;
       const got = (await Promise.all([B.since("results", "submittedAt", from), B.since("results", "doneAt", from)].map(p => p.catch(() => [])))).flat();
       for (const r of got) S.data.results[r.id] = r;
       const [stu, les, pay] = await Promise.all([["students", "updatedAt"], ["lessons", "updatedAt"], ["payments", "createdAt"]].map(([c, f]) => B.since(c, f, from).catch(() => [])));
       for (const x of stu) S.data.students[x.id] = x; for (const x of les) S.data.lessons[x.id] = x; for (const x of pay) S.data.payments[x.id] = x;
+      const tomb = await B.get("settings", "deletions").catch(() => null);
+      for (const v of Object.values((tomb && tomb.items) || {})) if (v.at >= from && S.data[v.c] && S.data[v.c][v.id]) delete S.data[v.c][v.id];
       const need = [...new Set(got.map(r => r.testId).filter(id => id && !S.data.tests[id]))];
       (await Promise.all(need.map(id => B.get("tests", id).catch(() => null)))).filter(Boolean).forEach(t => S.data.tests[t.id] = t);
       return;
@@ -1689,7 +1691,16 @@ const settings = () => S.data.settings || {};
 
 async function putDoc(c, id, data) { await B.set(c, id, data); (S.data[c] = S.data[c] || {})[id] = { id, ...data }; }
 async function patchDoc(c, id, d) { await B.update(c, id, d); S.data[c][id] = { ...(S.data[c][id] || { id }), ...d }; }
-async function delDoc(c, id) { await B.del(c, id); delete S.data[c][id]; }
+/* Usunięcia zapisujemy w settings/deletions, żeby inne urządzenia przy szybkim odświeżeniu też je usunęły. */
+let TOMB = [], tombT = 0;
+const TOMB_C = ["lessons", "payments", "students", "assignments", "results"];
+function tombFlush() {
+  const add = TOMB; TOMB = []; if (!add.length || DEMO || !B.get) return;
+  (async () => { const cur = (await B.get("settings", "deletions").catch(() => null)) || {}; const old = Date.now() - 21 * 86400000;
+    const items = Object.fromEntries(Object.entries(cur.items || {}).filter(([, v]) => Date.parse(v.at) > old)); for (const x of add) items[x.c + "/" + x.id] = { c: x.c, id: x.id, at: x.at };
+    await B.set("settings", "deletions", { items }); })().catch(e => console.warn("tomb", e));
+}
+async function delDoc(c, id) { await B.del(c, id); delete S.data[c][id]; if (TOMB_C.includes(c)) { TOMB.push({ c, id, at: new Date().toISOString() }); clearTimeout(tombT); tombT = setTimeout(tombFlush, 400); } }
 
 function openModal({ title, body, submit, foot = "", wide = false, onMount, onSubmit }) {
   const ov = document.createElement("div"); ov.className = "ov";
