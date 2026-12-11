@@ -53,6 +53,13 @@ service cloud.firestore {
       allow read: if isAdmin() || (signedIn() && id in myIds());
       allow write: if isAdmin();
     }
+    // wspólna tablica: uczeń czyta i rysuje na swoich stronach, usuwać strony może tylko Laura
+    match /boards/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.studentId in myIds());
+      allow create: if isAdmin() || (signedIn() && request.resource.data.studentId in myIds());
+      allow update: if isAdmin() || (signedIn() && resource.data.studentId in myIds() && request.resource.data.studentId == resource.data.studentId);
+      allow delete: if isAdmin();
+    }
     match /{col}/{id} {
       allow read, write: if isAdmin();
     }

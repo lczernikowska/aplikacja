@@ -42,6 +42,9 @@ function demoBackend() {
     async set(c, id, d) { const m = load(); (m[c] = m[c] || {})[id] = clone(d); save(); },
     async update(c, id, d) { const m = load(); m[c] = m[c] || {}; m[c][id] = deepMerge(m[c][id] || {}, clone(d)); save(); },
     async del(c, id) { const m = load(); if (m[c]) delete m[c][id]; save(); },
+    watch(c, id, cb) { const d = (load()[c] || {})[id]; setTimeout(() => cb(d ? { id, ...clone(d) } : null), 0); return () => { }; },
+    async push(c, id, f, v) { const m = load(); const d = (m[c] || {})[id]; if (d) { d[f] = [...(d[f] || []), v]; save(); } },
+    async pull(c, id, f, vs) { const m = load(); const d = (m[c] || {})[id]; if (d) { d[f] = (d[f] || []).filter(x => !vs.includes(x)); save(); } },
     async createLogin() { return "demo-" + rid(); },
     async bulk(c, entries, onProg) { const m = load(); m[c] = m[c] || {}; for (const [id, d] of entries) m[c][id] = deepMerge(m[c][id] || {}, clone(d)); save(); onProg && onProg(entries.length); },
     wipe() { mem = null; try { localStorage.removeItem(KEY); } catch (e) { } }
@@ -82,6 +85,9 @@ async function fbBackend() {
     set: (c, id, d) => F.setDoc(F.doc(db, c, id), d),
     update: (c, id, d) => F.setDoc(F.doc(db, c, id), d, { merge: true }),
     del: (c, id) => F.deleteDoc(F.doc(db, c, id)),
+    watch: (c, id, cb, err) => F.onSnapshot(F.doc(db, c, id), sn => cb(sn.exists() ? { ...sn.data(), id: sn.id } : null), e => err && err(e)),
+    push: (c, id, field, v) => F.updateDoc(F.doc(db, c, id), { [field]: F.arrayUnion(v), updatedAt: new Date().toISOString() }),
+    pull: (c, id, field, vs) => F.updateDoc(F.doc(db, c, id), { [field]: F.arrayRemove(...vs), updatedAt: new Date().toISOString() }),
     async bulk(c, entries, onProg) {
       for (let i = 0; i < entries.length; i += 400) {
         const b = F.writeBatch(db);
@@ -639,6 +645,7 @@ function renderStudent() {
   if (S.view && S.view.type === "note") return renderNote();
   if (S.view && S.view.type === "game") return renderGame();
   if (S.stab === "notatki") { root.innerHTML = frame(renderNotatki()); return; }
+  if (S.stab === "tablica") { root.innerHTML = frame(stuTabs() + renderBoard(S.user.studentId)); return; }
   if (S.stab === "sklep" && (S.data.me || {}).noShop) S.stab = "zad";
   if (S.stab === "sklep") { root.innerHTML = frame(renderSklep()); return; }
   const as = Object.values(S.data.assignments).filter(a => !isFuture(a)).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
@@ -1399,6 +1406,99 @@ function printMat(withKey) {
   const old = document.title; document.title = m.title.replace(/[:·]/g, " -").replace(/\s+/g, " ") + (withKey ? "" : " (bez odpowiedzi)");
   setTimeout(() => { window.print(); document.title = old; }, 50);
 }
+/* ---------------- tablica (wspólna, na żywo) ---------------- */
+const BW = 1000, BH = 1400;
+const BD = { sid: null, pages: [], pid: null, doc: null, unsub: null, tool: "pen", color: "#1d1d1d", w: 3, grid: true, mine: [], cur: null, erase: new Set(), loading: false };
+const B_COLORS = [["#1d1d1d", "czarny"], ["#1f5fd6", "niebieski"], ["#d62828", "czerwony"], ["#1c8a3c", "zielony"], ["#7a3fc0", "fioletowy"]];
+const isBoardView = () => (S.view && S.view.type === "board") || (S.user && S.user.role === "student" && S.stab === "tablica" && !S.view);
+function boardStop() { if (BD.unsub) { try { BD.unsub(); } catch (e) { } } BD.unsub = null; BD.sid = null; BD.pid = null; BD.pages = []; BD.doc = null; }
+const bParse = s => { const [id, color, w, pts] = String(s).split("|"); return { id, color, w: Number(w) || 3, p: (pts || "").split(" ").filter(Boolean).map(xy => xy.split(",").map(Number)) }; };
+const bEnc = st => `${st.id}|${st.color}|${st.w}|${st.p.map(([x, y]) => x + "," + y).join(" ")}`;
+function boardHtml(sid) {
+  const st = S.data.students[sid] || S.data.me || {};
+  const back = S.user.role === "admin" ? `<button class="btn sm ghost" data-act="back">← Wróć</button>` : "";
+  const sw = B_COLORS.map(([c, n]) => `<button class="bsw${BD.tool === "pen" && BD.color === c ? " on" : ""}" data-bd="color" data-c="${c}" title="${n}" style="background:${c}"></button>`).join("");
+  return `${back}<div class="head" style="margin-top:6px"><div><p class="eyebrow">Tablica${S.user.role === "admin" ? " · " + esc(st.name || "") : ""}</p><h1 style="font-size:22px">Wspólna tablica</h1></div>
+  <div class="acts"><select id="bPage" aria-label="Strona" style="width:auto">${BD.pages.map(p => `<option value="${p.id}" ${p.id === BD.pid ? "selected" : ""}>${esc(p.title || "Strona")}</option>`).join("")}</select><button class="btn sm" data-bd="new">+ Nowa strona</button>${S.user.role === "admin" && BD.pid ? `<button class="btn sm ghost danger" data-bd="delpage">Usuń stronę</button>` : ""}</div></div>
+  <div class="btool">${sw}<button class="btn sm${BD.tool === "hl" ? " primary" : " ghost"}" data-bd="hl" title="Zakreślacz">🖍️</button>
+  <button class="btn sm${BD.w === 2 ? " primary" : " ghost"}" data-bd="w" data-w="2" title="Cienko">━</button><button class="btn sm${BD.w === 5 ? " primary" : " ghost"}" data-bd="w" data-w="5" title="Grubo"><b>━</b></button>
+  <button class="btn sm${BD.tool === "eraser" ? " primary" : " ghost"}" data-bd="eraser" title="Gumka – przeciągnij po linii, żeby ją usunąć">🧽 Gumka</button>
+  <button class="btn sm ghost" data-bd="undo" title="Cofnij moją ostatnią linię">↶ Cofnij</button><button class="btn sm ghost" data-bd="grid">${BD.grid ? "▦ Kratka" : "▢ Bez kratki"}</button><button class="btn sm ghost" data-bd="clear">Wyczyść</button><span class="small muted" id="bStat" style="margin-left:auto"></span></div>
+  <div class="bwrap"><canvas id="bCanvas" aria-label="Tablica do rysowania"></canvas></div>
+  <p class="small muted" style="margin-top:6px">Ty i ${S.user.role === "admin" ? "uczeń" : "korepetytorka"} widzicie tę samą stronę na żywo. Wszystko zapisuje się samo.</p>`;
+}
+const BOARD_CSS = `.btool{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0;position:sticky;top:0;background:#fff;z-index:5;padding:6px 0}.bsw{width:28px;height:28px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ccc;cursor:pointer}.bsw.on{box-shadow:0 0 0 3px #d4a017}.bwrap{border:1px solid #ddd;border-radius:10px;overflow:hidden;background:#fff}#bCanvas{display:block;width:100%;touch-action:none;cursor:crosshair}`;
+function renderBoard(sid) {
+  if (!document.getElementById("bcss")) { const st = document.createElement("style"); st.id = "bcss"; st.textContent = BOARD_CSS; document.head.appendChild(st); }
+  setTimeout(() => boardMount(sid), 0);
+  return boardHtml(sid);
+}
+async function boardMount(sid) {
+  const cv = document.getElementById("bCanvas"); if (!cv) return;
+  if (BD.sid !== sid) { boardStop(); BD.sid = sid; BD.mine = []; BD.loading = true;
+    try { const L = await B.list("boards", ["studentId", sid]); BD.pages = L.sort((a, b) => String(a.createdAt || "").localeCompare(String(b.createdAt || ""))); }
+    catch (e) { BD.loading = false; const s = document.getElementById("bStat"); if (s) s.textContent = "Nie udało się wczytać tablicy: " + errMsg(e); return; }
+    BD.loading = false;
+    if (!BD.pages.length) await boardNewPage(true); else boardPick(BD.pages[BD.pages.length - 1].id, true);
+    if (isBoardView()) render(); return; }
+  const fit = () => { const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.width * BH / BW * dpr); cv.style.height = (r.width * BH / BW) + "px"; boardDraw(); };
+  fit(); if (!cv._ro) { cv._ro = new ResizeObserver(() => fit()); cv._ro.observe(cv.parentElement); }
+  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * BW), Math.round((e.clientY - r.top) / r.height * BH)]; };
+  cv.onpointerdown = e => { if (!BD.doc) return; cv.setPointerCapture(e.pointerId); e.preventDefault();
+    if (BD.tool === "eraser") { BD.erase = new Set(); boardEraseAt(pt(e)); return; }
+    BD.cur = { id: Math.random().toString(36).slice(2, 9), color: BD.tool === "hl" ? "#ffd23f88" : BD.color, w: BD.tool === "hl" ? 22 : BD.w, p: [pt(e)] }; };
+  cv.onpointermove = e => { if (!(e.buttons || e.pointerType === "touch")) return;
+    if (BD.tool === "eraser" && BD.erase) { boardEraseAt(pt(e)); return; }
+    if (!BD.cur) return; const p = pt(e), q = BD.cur.p[BD.cur.p.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 2.5) return; BD.cur.p.push(p); boardDraw(); };
+  cv.onpointerup = cv.onpointercancel = async () => {
+    if (BD.tool === "eraser" && BD.erase && BD.erase.size) { const rm = [...BD.erase]; BD.erase = null; try { await B.pull("boards", BD.pid, "strokes", rm); } catch (e) { toast(errMsg(e)); } return; }
+    BD.erase = null; const st = BD.cur; BD.cur = null; if (!st) return; if (st.p.length === 1) st.p.push([st.p[0][0] + 1, st.p[0][1]]);
+    const enc = bEnc(st); BD.mine.push(enc); (BD.doc.strokes = BD.doc.strokes || []).push(enc); boardDraw();
+    if (JSON.stringify(BD.doc.strokes).length > 850000) toast("Ta strona jest prawie pełna – dodaj nową stronę.");
+    try { await B.push("boards", BD.pid, "strokes", enc); } catch (e) { toast("Nie zapisało się: " + errMsg(e)); } };
+}
+function boardEraseAt([x, y]) {
+  const L = (BD.doc && BD.doc.strokes) || []; let hit = false;
+  for (const s of L) { if (BD.erase.has(s)) continue; const st = bParse(s); if (st.p.some(([a, b]) => Math.hypot(a - x, b - y) < 14 + st.w / 2)) { BD.erase.add(s); hit = true; } }
+  if (hit) { BD.doc.strokes = L.filter(s => !BD.erase.has(s)); boardDraw(); }
+}
+function boardPick(pid, quiet) {
+  if (BD.unsub) { try { BD.unsub(); } catch (e) { } }
+  BD.pid = pid; BD.doc = BD.pages.find(p => p.id === pid) || null;
+  BD.unsub = B.watch("boards", pid, d => { if (!d || BD.pid !== pid) return; if (BD.erase) d.strokes = (d.strokes || []).filter(s => !BD.erase.has(s)); BD.doc = d; const i = BD.pages.findIndex(p => p.id === pid); if (i >= 0) BD.pages[i] = d; boardDraw(); }, e => { const s = document.getElementById("bStat"); if (s) s.textContent = "Brak połączenia na żywo: " + errMsg(e); });
+  if (!quiet) render();
+}
+async function boardNewPage(quiet) {
+  const id = BD.sid + "_" + Date.now().toString(36); const d = { studentId: BD.sid, title: `Strona ${BD.pages.length + 1} · ${fmtDate(today())}`, createdAt: new Date().toISOString(), strokes: [] };
+  try { await B.set("boards", id, d); } catch (e) { toast("Nie udało się dodać strony: " + errMsg(e)); return; }
+  BD.pages.push({ ...d, id }); boardPick(id, quiet);
+}
+function boardDraw() {
+  const cv = document.getElementById("bCanvas"); if (!cv || !cv.width) return; const g = cv.getContext("2d"); const k = cv.width / BW;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  if (BD.grid) { g.strokeStyle = "#e7e3ef"; g.lineWidth = 1; g.beginPath(); for (let x = 25; x < BW; x += 25) { g.moveTo(x * k, 0); g.lineTo(x * k, cv.height); } for (let y = 25; y < BH; y += 25) { g.moveTo(0, y * k); g.lineTo(cv.width, y * k); } g.stroke(); }
+  const all = ((BD.doc && BD.doc.strokes) || []).map(bParse); if (BD.cur) all.push(BD.cur);
+  g.lineCap = "round"; g.lineJoin = "round";
+  for (const st of all) { if (!st.p.length) continue; g.strokeStyle = st.color; g.lineWidth = st.w * k; g.beginPath(); g.moveTo(st.p[0][0] * k, st.p[0][1] * k);
+    for (let i = 1; i < st.p.length - 1; i++) { const [x1, y1] = st.p[i], [x2, y2] = st.p[i + 1]; g.quadraticCurveTo(x1 * k, y1 * k, (x1 + x2) / 2 * k, (y1 + y2) / 2 * k); }
+    const l = st.p[st.p.length - 1]; g.lineTo(l[0] * k, l[1] * k); g.stroke(); }
+  const s = document.getElementById("bStat"); if (s && !/Brak|Nie udało/.test(s.textContent)) s.textContent = BD.doc ? "● na żywo" : (BD.loading ? "Wczytuję…" : "");
+}
+async function boardAct(el) {
+  const a = el.dataset.bd;
+  if (a === "color") { BD.tool = "pen"; BD.color = el.dataset.c; render(); }
+  else if (a === "hl") { BD.tool = BD.tool === "hl" ? "pen" : "hl"; render(); }
+  else if (a === "w") { BD.w = Number(el.dataset.w); if (BD.tool !== "pen") BD.tool = "pen"; render(); }
+  else if (a === "eraser") { BD.tool = BD.tool === "eraser" ? "pen" : "eraser"; render(); }
+  else if (a === "grid") { BD.grid = !BD.grid; render(); }
+  else if (a === "new") await boardNewPage();
+  else if (a === "undo") { const L = (BD.doc && BD.doc.strokes) || []; for (let i = BD.mine.length - 1; i >= 0; i--) { const s = BD.mine[i]; BD.mine.splice(i, 1); if (L.includes(s)) { BD.doc.strokes = L.filter(x => x !== s); boardDraw(); try { await B.pull("boards", BD.pid, "strokes", [s]); } catch (e) { toast(errMsg(e)); } break; } } }
+  else if (a === "clear") { if (!(await ask("Wyczyścić całą tę stronę tablicy? Zniknie też u drugiej osoby.", "Wyczyść"))) return; BD.doc.strokes = []; boardDraw(); try { await B.update("boards", BD.pid, { strokes: [], updatedAt: new Date().toISOString() }); } catch (e) { toast(errMsg(e)); } }
+  else if (a === "delpage") { if (!(await ask("Usunąć tę stronę tablicy na stałe?", "Usuń"))) return; const id = BD.pid; try { await B.del("boards", id); } catch (e) { toast(errMsg(e)); return; } BD.pages = BD.pages.filter(p => p.id !== id); if (BD.pages.length) boardPick(BD.pages[BD.pages.length - 1].id); else await boardNewPage(); }
+}
+document.addEventListener("change", e => { if (e.target && e.target.id === "bPage") boardPick(e.target.value); });
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-bd]"); if (b) { e.preventDefault(); e.stopPropagation(); boardAct(b); } }, true);
+
 /* ---------------- notatki ---------------- */
 let NOTES = null, NOTES_ERR = "";
 async function loadNotes() {
@@ -1447,7 +1547,7 @@ function noteHtml(src, opts = {}) {
 }
 const NSTATE = { get() { try { return JSON.parse(localStorage.getItem("pe_notes_ui") || "{}"); } catch (e) { return {}; } }, set(o) { try { localStorage.setItem("pe_notes_ui", JSON.stringify({ ...NSTATE.get(), ...o })); } catch (e) { } } };
 function notesShell(inner) { return S.user.role === "admin" ? inner : stuTabs() + inner; }
-function stuTabs() { const t = S.stab || "zad"; return `<div class="subtabs" role="tablist" style="margin:4px 0 14px"><button data-act="stab" data-k="zad" aria-selected="${t === "zad"}">📋 Moje zadania</button><button data-act="stab" data-k="notatki" aria-selected="${t === "notatki"}">📚 Notatki</button>${(window.PE_SHOP || {}).items && !(S.data.me || {}).noShop ? `<button data-act="stab" data-k="sklep" aria-selected="${t === "sklep"}">🛒 Sklep</button>` : ""}</div>`; }
+function stuTabs() { const t = S.stab || "zad"; return `<div class="subtabs" role="tablist" style="margin:4px 0 14px"><button data-act="stab" data-k="zad" aria-selected="${t === "zad"}">📋 Moje zadania</button><button data-act="stab" data-k="notatki" aria-selected="${t === "notatki"}">📚 Notatki</button><button data-act="stab" data-k="tablica" aria-selected="${t === "tablica"}">🖊️ Tablica</button>${(window.PE_SHOP || {}).items && !(S.data.me || {}).noShop ? `<button data-act="stab" data-k="sklep" aria-selected="${t === "sklep"}">🛒 Sklep</button>` : ""}</div>`; }
 const zlp = v => v.toLocaleString("pl-PL", { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " zł";
 function renderSklep() {
   const SH = window.PE_SHOP || { items: [] }; const groups = [...new Set(SH.items.map(x => x.group))];
@@ -1766,7 +1866,7 @@ async function autoComplete() {
 /* odświeżanie danych w tle – żeby było widać, co uczniowie oddali/odhaczyli na swoich telefonach */
 let refreshBusy = false, lastRefresh = Date.now();
 async function silentRefresh(force) {
-  if (refreshBusy || !S.user || S.preview || S.busy || (S.view && S.view.type === "test")) return;
+  if (refreshBusy || !S.user || S.preview || S.busy || (S.view && S.view.type === "test") || isBoardView()) return;
   if (!force && Date.now() - lastRefresh < (S.user.role === "admin" ? 60000 : 300000)) return;
   const ae = document.activeElement;
   if (document.querySelector(".ov") || (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) return;
@@ -2061,7 +2161,7 @@ function studentModal(s) {
       if (shared.length) return `<p class="small" style="margin-top:10px">👥 Wspólne konto z: <b>${shared.map(x => esc(x.name)).join(", ")}</b> – po zalogowaniu przełączają się u góry ekranu. <button class="btn sm ghost" type="button" data-mact="unlinkAcc">Odłącz ${esc(s.name)}</button></p>`;
       if (s.uid || !mates.length) return "";
       return `<div class="panel" style="margin-top:10px;padding:10px"><p class="small" style="margin:0 0 6px">👥 <b>Wspólne konto</b> – np. dla rodzeństwa: ${esc(s.name)} loguje się tym samym e-mailem co inny uczeń i przełącza się między profilami.</p><div class="acts"><select id="linkTo">${mates.map(x => `<option value="${x.id}">${esc(x.name)} (${esc(x.loginEmail || "")})</option>`).join("")}</select><button class="btn sm" type="button" data-mact="linkAcc">Połącz konta</button></div></div>`; })()}`;
-    ov.innerHTML = `<div class="modal wide" role="dialog" aria-modal="true"><header><div><h2>${esc(s.name)}</h2><span class="small muted">${esc(subjectsOf(s).map(x => SUBJ[x.subject]).join(" + "))}${s.klasa ? " · " + esc(s.klasa) : ""} · <span style="color:var(--${b.bal > 0 ? "bad" : "ok"})">${b.bal > 0 ? "do zapłaty " + zl(b.bal) : b.bal < 0 ? "nadpłata " + zl(-b.bal) : "opłacone"}</span></span></div><button class="x" data-x aria-label="Zamknij">×</button></header>
+    ov.innerHTML = `<div class="modal wide" role="dialog" aria-modal="true"><header><div><h2>${esc(s.name)}</h2><span class="small muted">${esc(subjectsOf(s).map(x => SUBJ[x.subject]).join(" + "))}${s.klasa ? " · " + esc(s.klasa) : ""} · <span style="color:var(--${b.bal > 0 ? "bad" : "ok"})">${b.bal > 0 ? "do zapłaty " + zl(b.bal) : b.bal < 0 ? "nadpłata " + zl(-b.bal) : "opłacone"}</span></span></div><button class="btn sm" type="button" data-mact="board" style="margin-left:auto;margin-right:8px">🖊️ Tablica</button><button class="x" data-x aria-label="Zamknij">×</button></header>
     <div class="mb"><div class="subtabs" role="tablist">${tabsH}</div>${inner}</div></div>`;
     wireKind(ov);
     const fa = ov.querySelector("#stAssign"); if (fa) fa.addEventListener("submit", async e => { e.preventDefault(); try { if (await submitAssign(new FormData(e.target))) draw(); } catch (err) { toast(errMsg(err)); } });
@@ -2089,6 +2189,7 @@ function studentModal(s) {
       else if (k === "undone") { if (await ask("Oznaczyć to zadanie jako NIE zrobione?", "Tak, cofnij")) { await B.del("results", b.dataset.id); delete S.data.results[b.dataset.id]; toast("Cofnięto"); draw(); } }
       else if (k === "del") { if (await ask("Usunąć to zadanie?", "Usuń")) { await delDoc("assignments", b.dataset.id); draw(); } }
       else if (k === "edit") { ov.remove(); studentForm(s.id); }
+      else if (k === "board") { ov.remove(); S.view = { type: "board", sid: s.id }; render(); window.scrollTo(0, 0); }
       else if (k === "preview") { ov.remove(); previewAs(s.id); }
       else if (k === "login") { ov.remove(); loginModal(s); }
       else if (k === "linkAcc") { const o = S.data.students[ov.querySelector("#linkTo").value]; if (!o || !o.uid) return; if (!await ask(`Połączyć ${s.name} z kontem ${o.name} (${o.loginEmail})? Po zalogowaniu będzie można przełączać się między ich profilami.`, "Połącz")) return;
@@ -2374,6 +2475,7 @@ function loadLoc() {
   else if (tab === "zgory" && a) S.upMonth = a;
 }
 function render() {
+  if (BD.unsub && !isBoardView()) boardStop();
   PAIDMEMO = {};
   if (!S.user) return renderLogin();
   if (S.user.role !== "admin") return renderStudent();
@@ -2382,6 +2484,7 @@ function render() {
   if (S.view && S.view.type === "mat") return renderMat();
   if (S.view && S.view.type === "note") return renderNote();
   if (S.view && S.view.type === "game") return renderGame();
+  if (S.view && S.view.type === "board") { root.innerHTML = frame(renderBoard(S.view.sid)); return; }
   const t = S.tab;
   S.lastSub[groupOf(t)[0]] = t;
   const html = subNav() + (t === "dzis" ? renderDzis() : t === "kalendarz" ? renderKalendarz() : t === "wplaty" ? renderWplaty() : t === "zgory" ? renderZgory() : t === "zadania" ? renderZadania() : t === "testy" ? renderTesty() : t === "gry" ? renderGry() : t === "notatki" ? renderNotatki() : t === "sklep" ? renderSklep() : t === "uczniowie" ? renderUczniowie() : t === "ustawienia" ? renderUstawienia() : t === "matematyka" ? renderMatematyka() : t === "materialy" ? renderMaterialy() : t === "platnosci" ? renderPlatnosci() : renderMaturzysci());
