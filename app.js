@@ -906,7 +906,8 @@ function renderTest() {
   root.innerHTML = frame(`<div class="head"><div><button class="btn sm ghost" data-act="back" style="justify-self:start">← Wróć</button><p class="eyebrow">${esc(t.topic || "")}${t.level ? " · " + esc(t.level) : ""}</p><h1>${v.assignment && v.assignment.only ? "Poprawa: " : ""}${esc(t.title)}</h1>${v.assignment && v.assignment.only ? `<p class="small muted">Tylko zadania, które poprzednio wyszły źle (${v.assignment.only.length}).</p>` : ""}${v.who ? `<p class="muted">${esc(v.who)}</p>` : ""}</div>${v.mode === "key" && S.user.role === "admin" && !S.preview ? `<div class="acts"><button class="btn primary" data-act="giveTest" data-id="${esc(t.id)}">Zadaj uczniowi</button></div>` : ""}${v.mode === "result" && S.user.role === "admin" && !S.preview && v.result ? `<div class="acts" style="flex-direction:column;align-items:flex-end;gap:6px">${redoInfo(v.assignment)}${(() => { const ro = chainRoot(v.assignment), rr = S.data.results[ro.id] || v.result, tt = testForAssign(ro) || t, n = chainRedos(ro).length;
     if (chainPending(ro).length) return `<span class="small muted" style="max-width:320px;text-align:right">Poprawa jest już zadana i czeka na ucznia. Następną zadasz, gdy ją odda (albo usuń tamtą w „Zadaniach”).</span>`;
     return `<button class="btn ${n ? "ghost" : "mustard"}" data-act="redoTest">${n ? "Zadaj poprawę jeszcze raz" : "Zadaj ponownie błędne"} (${redoPick(ro, tt, rr).length})</button>`; })()}</div>` : ""}</div>
-  ${top}<div class="sheet">${t.instructions ? `<p class="muted">${esc(t.instructions)}</p>` : ""}${ytBox(t)}${testBody(t, v.answers, v.mode)}</div>${bottom}`);
+  ${top}${v.mode === "result" || (v.mode === "key" && S.user.role === "admin" && !S.preview) ? '<div data-tnotes></div>' : ""}<div class="sheet">${t.instructions ? `<p class="muted">${esc(t.instructions)}</p>` : ""}${ytBox(t)}${testBody(t, v.answers, v.mode)}</div>${bottom}`);
+  if (v.mode === "result" || v.mode === "key") fillTNotes(t);
 }
 async function submitTest() {
   if (S.preview) { toast("To tylko podgląd – test nie zostanie oddany."); return; }
@@ -1582,7 +1583,7 @@ function renderNote() {
   const x = NOTES.byId[S.view.id]; if (!x || !x.n.body) { S.view = null; return render(); }
   const sib = x.dz.notes.filter(n => n.body); const k = sib.indexOf(x.n); const prev = sib[k - 1], next = sib[k + 1];
   const nav = `<div class="nnav">${prev ? `<button class="btn sm" data-act="noteOpen" data-id="${prev.id}">← ${esc(prev.title)}</button>` : "<span></span>"}${next ? `<button class="btn sm" data-act="noteOpen" data-id="${next.id}">${esc(next.title)} →</button>` : ""}</div>`;
-  root.innerHTML = frame(`<div class="head"><div><button class="btn sm ghost" data-act="back" style="justify-self:start">← Wszystkie notatki</button><p class="eyebrow">${esc(x.sj.name)} · ${esc(x.lv.name.split(" – ")[0])} · ${esc(x.dz.name)}</p><h1>${esc(x.n.title)}</h1></div>
+  root.innerHTML = frame(`<div class="head"><div><button class="btn sm ghost" data-act="back" style="justify-self:start">${S.view.ret ? "← Wróć do testu" : "← Wszystkie notatki"}</button><p class="eyebrow">${esc(x.sj.name)} · ${esc(x.lv.name.split(" – ")[0])} · ${esc(x.dz.name)}</p><h1>${esc(x.n.title)}</h1></div>
   <div class="acts"><button class="btn primary" data-act="notePrint">🖨 Drukuj / PDF</button></div></div>
   <article class="md note">${noteHtml(x.n.body)}</article>${nav}`);
 }
@@ -1599,7 +1600,54 @@ function noteCheck(id) {
   out.hidden = false; if (!inp.value.trim()) { out.className = "nres"; out.textContent = "Wpisz odpowiedź."; return; }
   const ok = acc.includes(v); out.className = "nres " + (ok ? "ok" : "bad"); out.textContent = ok ? "Dobrze! 🎉" : "Jeszcze nie – spróbuj ponownie albo zobacz odpowiedź.";
 }
-(function () { const st = document.createElement("style"); st.textContent = `.note{max-width:820px}.note mark{background:#fff1a8;padding:0 2px;border-radius:3px}.note u{text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
+/* ---------- notatki pod testem: „Chcesz poćwiczyć więcej?” ---------- */
+let TNOTES = null;
+async function loadTNotes(force) { if (TNOTES && !force) return TNOTES; try { const d = await B.get("settings", "testNotes"); TNOTES = (d && d.map) || {}; } catch (e) { TNOTES = TNOTES || {}; } return TNOTES; }
+const TN_STOP = new Set("test testy zadan zadania zadanie zestaw zestawy maturalny powtorkowy poziom podstawowy rozszerzony matura maturalna proba probna quiz kartkowka sprawdzian czesc oraz dla the and wpisz wybor tekst".split(" "));
+const tnWords = x => norm(x).replace(/[^a-z0-9]+/g, " ").split(" ").filter(w => w.length > 2 && !TN_STOP.has(w));
+const tnSame = (a, b) => a === b || (a.length >= 5 && b.length >= 5 && a.slice(0, 5) === b.slice(0, 5)) || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a)));
+function tnAuto(t) {
+  if (!NOTES || /Arkusz|słuch|E-maile|Wypracowania|Czytanka/i.test((t.topic || "") + " " + (t.title || "")) || t.kind === "fiszki") return [];
+  const eng = t.subject === "ang"; const head = tnWords(String(t.title || "").split(/[:–(]/)[0] + " " + (t.topic || "")); const all = tnWords((t.title || "") + " " + (t.topic || ""));
+  if (!all.length) return [];
+  const hits = [];
+  for (const sj of NOTES.subjects) {
+    if ((sj.id === "ang" || /ang/i.test(sj.name)) !== eng) continue;
+    for (const lv of sj.levels) for (const dz of lv.dzialy) {
+      const dw = tnWords(dz.name); const dScore = head.filter(w => dw.some(d => tnSame(w, d))).length;
+      for (const n of dz.notes) { if (!n.body) continue; const nw = tnWords(n.title); const nScore = all.filter(w => nw.some(d => tnSame(w, d))).length;
+        const sc = dScore * 3 + nScore * 2; if (sc >= 3) hits.push({ id: n.id, sc }); }
+    }
+  }
+  const seen = new Set(); return hits.sort((a, b) => b.sc - a.sc).filter(h => !seen.has(h.id) && seen.add(h.id)).slice(0, 4).map(h => h.id);
+}
+function tnList(t) { const ex = (TNOTES || {})[t.id]; const ids = Array.isArray(ex) ? ex : tnAuto(t); return { ids: ids.filter(id => NOTES.byId[id] && NOTES.byId[id].n.body), manual: Array.isArray(ex) }; }
+async function fillTNotes(t) {
+  const admin = S.user.role === "admin" && !S.preview;
+  await Promise.all([loadNotes(), loadTNotes()]);
+  const el = root.querySelector("[data-tnotes]"); if (!el || !S.view || !S.view.test || S.view.test.id !== t.id) return;
+  if (!NOTES) { el.innerHTML = admin ? `<p class="small muted">Notatki pod testem pojawią się, gdy notatki będą aktywne.</p>` : ""; return; }
+  const { ids, manual } = tnList(t);
+  const card = id => { const x = NOTES.byId[id]; return `<button type="button" class="tncard" data-act="noteOpen" data-id="${esc(id)}"><span class="tnico">📖</span><span class="grow"><b>${esc(x.n.title)}</b><span class="small muted">${esc(x.dz.name)}</span></span><span class="tngo">Otwórz ›</span></button>`; };
+  if (!ids.length && !admin) { el.innerHTML = ""; return; }
+  el.innerHTML = `<section class="tnbox"><div class="tnhead"><div><h2>📚 Chcesz poćwiczyć więcej?</h2><p class="small muted" style="margin:2px 0 0">${ids.length ? "Tu masz notatki do tego tematu – teoria, przykłady i krótkie „Sprawdź się”." : "Do tego testu nie ma jeszcze dopasowanych notatek."}</p></div>${admin ? `<div class="acts"><span class="small muted">${manual ? "wybrane przez Ciebie" : ids.length ? "dobrane automatycznie" : ""}</span><button type="button" class="btn sm" data-act="tnPick" data-id="${esc(t.id)}">🔗 Wybierz notatki</button></div>` : ""}</div>${ids.length ? `<div class="tngrid">${ids.map(card).join("")}</div>` : ""}</section>`;
+}
+async function tnPick(tid) {
+  await Promise.all([loadNotes(), loadTNotes(true)]); if (!NOTES) { toast("Notatki nie są aktywne."); return; }
+  const t = S.data.tests[tid] || (window.PE_ARKUSZE || []).find(x => x.id === tid) || { id: tid }; const cur = new Set(tnList(t).ids);
+  const groups = NOTES.subjects.flatMap(sj => sj.levels.flatMap(lv => lv.dzialy.map(dz => ({ name: `${sj.name} · ${lv.name.split(" – ")[0]} · ${dz.name}`, notes: dz.notes.filter(n => n.body) })))).filter(g => g.notes.length);
+  openModal({ title: `Notatki pod testem: ${t.title || tid}`, submit: "Zapisz", wide: true,
+    body: `<p class="small muted" style="margin-top:0">Zaznacz notatki, które uczeń zobaczy po oddaniu tego testu. Bez wyboru aplikacja dobiera je sama po nazwie testu i działu.</p>
+    <label class="f"><span class="eyebrow">Szukaj</span><input type="search" data-tnq placeholder="np. trygonometria, present perfect" autocomplete="off"></label>
+    <div style="display:grid;gap:10px;max-height:52vh;overflow:auto;margin-top:8px">${groups.map(g => `<fieldset class="tnfs" data-tng="${esc(norm(g.name))}"><legend class="small"><b>${esc(g.name)}</b></legend>${g.notes.map(n => `<label class="check" data-tnn="${esc(norm(n.title + " " + g.name))}"><input type="checkbox" name="n" value="${esc(n.id)}" ${cur.has(n.id) ? "checked" : ""}> ${esc(n.title)}</label>`).join("")}</fieldset>`).join("")}</div>`,
+    foot: `<button type="button" class="btn ghost" data-tnauto>Przywróć automatyczne</button>`,
+    onMount: (f, ov) => {
+      f.querySelector("[data-tnq]").addEventListener("input", e => { const q = norm(e.target.value); f.querySelectorAll("[data-tnn]").forEach(l => l.hidden = q && !l.dataset.tnn.includes(q)); f.querySelectorAll(".tnfs").forEach(fs => fs.hidden = ![...fs.querySelectorAll("[data-tnn]")].some(l => !l.hidden)); });
+      ov.querySelector("[data-tnauto]").addEventListener("click", async () => { try { await B.update("settings", "testNotes", { map: { [tid]: null } }); TNOTES[tid] = null; toast("Przywrócono automatyczny dobór."); ov.remove(); render(); } catch (e) { toast(errMsg(e)); } });
+    },
+    onSubmit: async fd => { const ids = fd.getAll("n"); await B.update("settings", "testNotes", { map: { [tid]: ids } }); TNOTES[tid] = ids; toast(ids.length ? `Zapisano (${ids.length})` : "Zapisano – pod tym testem nie będzie notatek."); return true; } });
+}
+(function () { const st = document.createElement("style"); st.textContent = `.tnbox{border:2px solid var(--accent);background:var(--accent-soft);border-radius:16px;padding:16px 18px;margin:14px 0;display:grid;gap:12px}.tnhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}.tnhead h2{margin:0;font-size:20px}.tngrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}.tncard{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;cursor:pointer;font:inherit;transition:transform .12s,box-shadow .12s}.tncard:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.08)}.tncard .grow{display:grid;gap:2px}.tnico{font-size:26px}.tngo{color:var(--accent);font-weight:700;white-space:nowrap}.tnfs{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;gap:4px}.note{max-width:820px}.note mark{background:#fff1a8;padding:0 2px;border-radius:3px}.note u{text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px}
 .nmath{overflow-x:auto;padding:4px 0}.nbox{border-radius:12px;padding:12px 16px;display:grid;gap:8px;border:1px solid var(--line);background:var(--surface)}.nbox h3{margin:0;font-size:16px}.nbox p,.nbox ul,.nbox ol{margin:0}
 .nbox.wzor{background:var(--accent-soft);border:2px solid var(--accent)}.nbox.wzor h3{color:var(--accent)}.nbox.uwaga{background:var(--bad-soft);border-color:#efb7b2}.nbox.uwaga h3{color:var(--bad)}
 .nbox.przyklad{background:#eef6ff;border-color:#bcd6f5}.nbox.przyklad h3{color:#1d4f91}.nbox.krok{background:var(--mustard-soft);border-color:#ecd28b}.nbox.krok h3{color:var(--mustard-ink)}
@@ -2621,7 +2669,8 @@ root.addEventListener("click", async e => {
     else if (act === "stab") { S.stab = el.dataset.k; saveState(); render(); window.scrollTo(0, 0); }
     else if (act === "nSj") { NSTATE.set({ sj: el.dataset.id, lv: null }); render(); }
     else if (act === "nLv") { NSTATE.set({ lv: el.dataset.id }); render(); }
-    else if (act === "noteOpen") { S.view = { type: "note", id: el.dataset.id, from: S.tab }; render(); window.scrollTo(0, 0); }
+    else if (act === "noteOpen") { const ret = S.view && S.view.type === "note" ? S.view.ret : S.view && S.view.type === "test" ? S.view : null; S.view = { type: "note", id: el.dataset.id, from: S.tab, ret }; render(); window.scrollTo(0, 0); }
+    else if (act === "tnPick") tnPick(el.dataset.id);
     else if (act === "notePrint") printNote();
     else if (act === "nCheck") noteCheck(el.dataset.id);
     else if (act === "nShow") { const a = root.querySelector(`[data-nans="${el.dataset.id}"]`); if (a) a.hidden = !a.hidden; }
@@ -2675,7 +2724,7 @@ root.addEventListener("click", async e => {
     else if (act === "fcAgain") { const r = S.view.result || {}; const ix = el.dataset.k === "hard" && (r.hard || []).length ? r.hard : S.view.test.questions.map((_, i) => i); fcStart(ix, true); renderCards(); window.scrollTo(0, 0); }
     else if (act === "saveDraft") draftSave(false);
     else if (act === "submitTest") await submitTest();
-    else if (act === "back") { S.view = null; render(); }
+    else if (act === "back") { S.view = (S.view && S.view.ret) || null; render(); }
     else if (act === "previewTest") { const t = S.data.tests[el.dataset.id]; S.view = { type: "test", mode: "key", test: { id: el.dataset.id, ...t }, answers: Object.fromEntries(t.questions.map((q, n) => [n, q.c])) }; render(); window.scrollTo(0, 0); }
     else if (act === "viewResult") { const a = S.data.assignments[el.dataset.id]; const r = S.data.results[a.id]; const t = testForAssign(a); const s = S.data.students[a.studentId];
       S.view = { type: "test", mode: "result", test: t, assignment: a, answers: r.answers || {}, result: r, who: (s ? s.name : "") + " · oddane " + new Date(r.submittedAt).toLocaleDateString("pl-PL") }; render(); window.scrollTo(0, 0); }
