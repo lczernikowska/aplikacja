@@ -482,7 +482,7 @@ function showMaterial(a) {
   ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" style="max-width:820px;width:100%"><header><h2>${esc(a.title || "Materiał")}</h2><button class="x" data-x>×</button></header>
   <div class="mb">${matKey(a.matId) ? `<p class="small muted" style="margin:0 0 8px">✏️ Wpisuj odpowiedzi w luki, klikaj wybrane opcje, a przy każdym zadaniu naciśnij „Sprawdź”.</p>` : ""}<div class="md">${matKey(a.matId) ? imd(a.body || "", matKey(a.matId), "a_" + a.id) : md(a.body || "")}</div>${a.vocab ? `<hr><div class="md">${md(a.vocab)}</div>` : ""}</div>
   <footer><button class="btn" data-pdf>Pobierz PDF</button><button class="btn primary" data-x>Zamknij</button></footer></div>`;
-  document.body.appendChild(ov);
+  document.body.appendChild(ov); imdLoadUid("a_" + a.id); ov.querySelectorAll(".izad[data-z]").forEach(sec => imdCross(sec));
   ov.addEventListener("click", e => { if (e.target === ov || e.target.closest("[data-x]")) ov.remove(); else if (e.target.closest("[data-pdf]")) { ov.remove(); printDoc({ title: a.title, category: a.category, body: a.body, extra: a.vocab ? `<div class="pbreak md">${md(a.vocab)}</div>` : "" }); } });
 }
 function assignFormHtml(sid) {
@@ -1681,6 +1681,15 @@ function imdRestore(snap) {
   for (const x of snap || []) { const sec = document.querySelector(`.izad[data-uid="${x.uid}"]${x.z ? `[data-z="${x.z}"]` : ":not([data-z])"}`); if (!sec) continue;
     sec.querySelectorAll("input,textarea").forEach((i, k) => { if (x.v[k] != null) i.value = x.v[k]; }); sec.querySelectorAll(".ichb,.iopt").forEach((o, k) => o.classList.toggle("sel", !!x.sel[k])); sec.querySelectorAll(".itsel").forEach((t, k) => { if (x.ts[k]) { t.dataset.v = x.ts[k][0]; t.textContent = x.ts[k][1]; } }); if (x.z) imdCross(sec); }
 }
+/* Odpowiedzi wpisane w materiałach zapisują się w przeglądarce i wracają po ponownym otwarciu. */
+const IMD_LS = "pe_imd_";
+function imdSaveUid(uid) { if (!uid) return; const snap = imdSnap().filter(x => x.uid === uid); const has = snap.some(x => x.v.some(v => v) || x.sel.some(Boolean) || x.ts.some(t => t[0]));
+  try { if (has) localStorage.setItem(IMD_LS + uid, JSON.stringify({ at: Date.now(), snap })); else localStorage.removeItem(IMD_LS + uid); } catch (e) { } }
+function imdLoadUid(uid) { try { const d = JSON.parse(localStorage.getItem(IMD_LS + uid) || "null"); if (d && d.snap) imdRestore(d.snap); } catch (e) { } }
+let IMD_T = {}; const imdQueue = el => { const sec = el && el.closest && el.closest(".izad"); if (!sec) return; const uid = sec.dataset.uid; clearTimeout(IMD_T[uid]); IMD_T[uid] = setTimeout(() => imdSaveUid(uid), 300); };
+document.addEventListener("input", e => imdQueue(e.target));
+document.addEventListener("click", e => setTimeout(() => imdQueue(e.target), 0));
+document.addEventListener("drop", e => setTimeout(() => imdQueue(e.target), 0));
 function renderMat() {
   const m = S.data.materials[S.view.id]; if (!m) { S.view = null; return render(); }
   const snap = imdSnap();
@@ -1689,7 +1698,7 @@ function renderMat() {
   <button class="btn mustard" data-act="giveMat">Daj uczniowi</button><button class="btn primary" data-act="printMat" data-key="1">PDF z odpowiedziami</button><button class="btn" data-act="printMat" data-key="0">PDF bez odpowiedzi</button></div></div>
   ${m.key ? `<p class="small muted" style="margin:0 0 8px">✏️ Wpisuj odpowiedzi w luki, klikaj wybrane opcje, a przy każdym zadaniu naciśnij „Sprawdź”. Słowa z ramek możesz kliknąć albo przeciągnąć do luki.</p>` : ""}<article class="md">${m.key ? imd(m.body, m.key, "m_" + m.id) : md(m.body)}</article>
   ${m.key && S.view.showKey ? `<section class="keybox md"><h2 style="border:0;margin:0;padding:0">Klucz odpowiedzi</h2>${md(m.key)}</section>` : ""}`);
-  imdRestore(snap);
+  imdLoadUid("m_" + m.id); imdRestore(snap);
 }
 
 
