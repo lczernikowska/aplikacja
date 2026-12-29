@@ -1253,6 +1253,14 @@ function imdAlts(ans) {
   }
   return out;
 }
+/* Słowa z ramki zawsze w kolejności innej niż kolejność luk (stała dla danego materiału). */
+function imdMix(w, seed) {
+  let h = 2166136261; for (const c of seed) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
+  const rnd = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296;
+  let best = w.slice();
+  for (let k = 0; k < 40; k++) { const x = w.slice(); for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } best = x; if (x.filter((v, i) => v === w[i]).length <= 1) break; }
+  return w.length > 2 ? best : w;
+}
 function imd(body, key, uid) {
   const K = imdKey(key); IMD[uid] = { K, store: {} };
   const parts = String(body || "").replace(/\r/g, "").split(/^(?=\*\*Zadanie \d+\.\*\*)/m);
@@ -1262,7 +1270,7 @@ function imd(body, key, uid) {
     const z = zm[1], A = K[z], isLet = n => /^[A-Ha-h]$/.test(String(A[n] || "").replace(/\s*\(.*$/, "").trim());
     const st = IMD[uid].store[z] = { choices: {}, bank: [], pp: {} }; let tbl = false, lastN = null, bankDone = false;
     const L = sec.split("\n").map(line => {
-      if (!bankDone && /^>\s*[^*(>]+(\s·\s[^·]+){2,}$/.test(line) && !/\*\*\(/.test(line)) { bankDone = true; st.bank = line.replace(/^>\s*/, "").split(/\s·\s/).map(x => x.trim()).filter(Boolean); return "⟦W⟧"; }
+      if (!bankDone && /^>\s*[^*(>]+(\s·\s[^·]+){2,}$/.test(line) && !/\*\*\(/.test(line)) { bankDone = true; st.bank = imdMix(line.replace(/^>\s*/, "").split(/\s·\s/).map(x => x.trim()).filter(Boolean), uid + "|" + z); return "⟦W⟧"; }
       if (line.startsWith(">")) return line.replace(/\*\*\((\d+)\)\*\*\s*_{3,}/g, (a, n) => `**(${n})** ⟦B¦${n}⟧`);
       if (line.trim().startsWith("|")) {
         const cells = line.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
