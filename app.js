@@ -660,7 +660,7 @@ function endPreview() { const p = S.preview; if (!p) return; S.user = p.user; S.
 const ARCH_DAYS = 14;
 function isArch(a) { return a.archived === true; }
 const isMatTest = id => !!id && Object.values(MATURA_RE).some(re => re instanceof RegExp && (re.test(id) || re.test(String(id).replace(/-s$/, ""))));
-const isFuture = a => false; // uczeń widzi wszystkie zadania od razu (pole "from" ze starszych serii jest ignorowane)
+const isFuture = a => !!(a.sched && a.from && a.from > today()); // tylko zadania zaplanowane z polem sched pojawiają się od daty "from"
 function renderStudent() {
   if (!S.user.studentId) { root.innerHTML = frame(`<div class="notice bad">Twoje konto nie jest jeszcze przypisane do ucznia. Napisz do swojej korepetytorki.</div>`); return; }
   if (S.view && S.view.type === "test") return renderTest();
