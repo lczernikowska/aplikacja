@@ -659,6 +659,7 @@ function previewAs(sid) {
 function endPreview() { const p = S.preview; if (!p) return; S.user = p.user; S.data = p.data; S.tab = p.tab; S.view = p.view; S.preview = null; undoBtn(); render(); }
 const ARCH_DAYS = 14;
 function isArch(a) { return a.archived === true; }
+const isMatTest = id => !!id && Object.values(MATURA_RE).some(re => re instanceof RegExp && (re.test(id) || re.test(String(id).replace(/-s$/, ""))));
 const isFuture = a => false; // uczeń widzi wszystkie zadania od razu (pole "from" ze starszych serii jest ignorowane)
 function renderStudent() {
   if (!S.user.studentId) { root.innerHTML = frame(`<div class="notice bad">Twoje konto nie jest jeszcze przypisane do ucznia. Napisz do swojej korepetytorki.</div>`); return; }
@@ -670,7 +671,8 @@ function renderStudent() {
   if (S.stab === "sklep" && (S.data.me || {}).noShop) S.stab = "zad";
   if (S.stab === "sklep") { root.innerHTML = frame(renderSklep()); return; }
   const as = Object.values(S.data.assignments).filter(a => !isFuture(a)).sort((a, b) => (a.due || "").localeCompare(b.due || ""));
-  const arch = as.filter(isArch).reverse(); const live = as.filter(a => !isArch(a));
+  const stuArch = a => isArch(a) && !(isMatTest(a.testId) && resultFor(a.id));
+  const arch = as.filter(stuArch).reverse(); const live = as.filter(a => !stuArch(a));
   const todo = live.filter(a => !resultFor(a.id)).sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999")), done0 = live.filter(a => resultFor(a.id)).reverse();
   const done = done0.filter(a => !isKidIn(a, done0));
   const kidTxt = a => { const ks = kidsIn(a, done0); return ks.length ? `<span class="small muted" style="display:block;margin-top:3px">↻ ${ks.map((x, i) => { const rr = resultFor(x.id); return `poprawa${ks.length > 1 ? " " + (i + 1) : ""}: ${resPend(rr) ? "czeka na ocenę" : rr.score + "/" + rr.max}`; }).join(" · ")}</span>` : ""; };
