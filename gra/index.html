@@ -42,22 +42,24 @@ summary{cursor:pointer;font-weight:700;min-height:44px;padding-top:8px}section{d
 <script>
 {
 const Q={
-'Imprezy':`zaśnie na imprezie przed północą
-zostanie na imprezie do samego rana
-wyciągnie wszystkich na parkiet
-zgubi telefon w trakcie wieczoru
-zamówi jedzenie o trzeciej w nocy
-zaprzyjaźni się z obcymi w kolejce do toalety
-powie „jeszcze jedna piosenka” i zostanie dwie godziny
-przejmie muzykę i nikomu jej nie odda
-wyjdzie po angielsku, bez pożegnania
-zrobi najbardziej żenujące zdjęcie wieczoru
-odwoła wyjście pięć minut przed czasem
-popłacze się ze śmiechu bez powodu
-wygra konkurs karaoke
-zacznie głęboką rozmowę o życiu w kuchni
-spóźni się godzinę i napisze „już dojeżdżam” spod prysznica
-zacznie sprzątać, zanim goście wyjdą`,
+'Imprezy':`zaśnie na imprezie z pizzą w ręce
+wyciągnie wszystkich na parkiet, a potem nie zejdzie ze stołu
+napisze do eks o trzeciej w nocy „śpisz?”
+obudzi się w cudzych butach
+powie „ja dziś nie piję” i skończy najgorzej
+zaprzyjaźni się na całe życie z kimś z kolejki do toalety
+zgubi telefon, buty i godność jednego wieczoru
+przejmie głośnik i puści disco polo
+zacznie płakać, że wszystkich tak bardzo kocha
+zamówi kebaba i opowie mu o swoich problemach
+zwymiotuje do czyjejś torebki
+pokłóci się z bramkarzem i przegra
+zaśpiewa na karaoke balladę i się rozpłacze
+wejdzie do złego mieszkania i położy się spać
+zrobi szpagat na parkiecie i rozerwie spodnie
+powie „jeszcze tylko jeden” i wróci o dziewiątej rano
+zacznie tłumaczyć wszystkim sens życia w kuchni
+obieca wszystkim wyjazd do Grecji i rano nic nie pamięta`,
 'Podróże':`spóźni się na pociąg
 spakuje trzy walizki na dwa dni
 zapomni dokumentów
@@ -74,22 +76,34 @@ pojedzie w podróż dookoła świata
 zaprowadzi całą grupę w złą stronę z pełnym przekonaniem
 będzie marudzić, że bolą nogi
 wsiądzie do złego autobusu`,
-'Miłość i randki':`weźmie ślub w Las Vegas
-zakocha się od pierwszego wejrzenia
-napisze do byłej osoby o drugiej w nocy
-sprawdzi całe social media przed pierwszą randką
-popłacze się na cudzym ślubie
-zaplanuje wesele po trzeciej randce
-ucieknie z nudnej randki przez okno w łazience
-zapomni o rocznicy
-odczyta wiadomość i odpisze po tygodniu
-przyzna się do uczuć jako pierwsza osoba
-weźmie udział w programie randkowym
-wyśle wiadomość o kimś właśnie do tej osoby
-zeswata dwoje znajomych
-przygotuje romantyczną kolację i ją przypali
-będzie mieć najwięcej dzieci
-polubi przypadkiem zdjęcie sprzed pięciu lat`,
+'Pikantne 18+':`będzie uprawiać seks na pierwszej randce
+zaliczy trójkąt i będzie się nudzić
+zrobi to w miejscu publicznym
+da się przyłapać w trakcie przez własnych rodziców
+wyśle nagie zdjęcie na grupę rodzinną
+wyląduje w łóżku z eks i powie „to ostatni raz” po raz piąty
+ma najwięcej zabawek w szufladzie
+będzie tak głośno, że sąsiedzi zaczną bić brawo
+zaśnie w trakcie seksu
+zgubi kluczyk do kajdanek
+zrobi to w toalecie w samolocie
+powie w łóżku złe imię
+prześpi się z kimś z pracy i weźmie urlop ze wstydu
+nagra sekstaśmę i obejrzy ją dla montażu
+pójdzie na plażę nudystów i spotka tam szefa
+zaproponuje przebieranki w łóżku
+ma najdziwniejszy fetysz
+zrobi striptiz i zaplącze się w spodnie
+przyjdzie na „film i nic więcej” bez bielizny
+wytrzyma najdłużej bez seksu
+wytrzyma najkrócej bez seksu
+pójdzie do klubu dla swingersów „tylko popatrzeć”
+zrobi to w aucie na parkingu pod marketem
+zacznie zarabiać na zdjęciach stóp
+przerwie seks, bo przyjechało jedzenie
+włączy w łóżku playlistę z disco polo
+oceni kogoś po wszystkim w skali od 1 do 10
+złamie łóżko`,
 'Praca i pieniądze':`zostanie milionerem
 wyda wypłatę w jeden weekend
 rzuci pracę z dnia na dzień
@@ -194,6 +208,7 @@ const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
 const HOSTS=window.KP_HOSTS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const cats=Object.keys(Q);
 let set={on:[...cats],len:20,own:'',open:false,used:[],...get('kp-set')};
+set.on=[...new Set(set.on.map(c=>c==='Miłość i randki'?'Pikantne 18+':c))].filter(c=>Q[c]);
 let room='',key=null,topic='',host=false,H=null,S=null,me=null,my=null,seen=0,nets=[],began=Date.now(),last='';
 
 /* ---- łączność: wiadomości są szyfrowane kluczem z linku ---- */
