@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>Kto prędzej</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="theme-color" content="#2336d8"><meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Kto prędzej…?"><meta property="og:description" content="Dołącz do gry i głosuj na swoim telefonie.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#2336d8;--deep:#1826a3;--card:#ffd62e;--ink:#14164a;--hot:#ff5436}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;color-scheme:light;background:var(--bg);color:#fff;font:500 17px/1.4 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+main{max-width:600px;min-height:100%;margin:auto;padding:14px 16px 22px;display:flex;flex-direction:column;gap:16px}
+h1,h2,p{margin:0}h1{font-size:44px;line-height:1.05;font-weight:800}h2{font-size:22px;font-weight:800;line-height:1.1}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.go{background:var(--hot);color:var(--ink);font-weight:800;font-size:21px;border-radius:18px;padding:12px 20px;box-shadow:0 5px 0 #b52f18}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #b52f18}.go:disabled{background:var(--deep);color:#c3caff;box-shadow:none}
+.lite{background:var(--deep);font-weight:700;padding:8px 14px;border-radius:14px}
+.six{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.six>*{background:var(--deep);border-radius:20px;padding:8px 6px 6px;font-weight:700;font-size:16px;line-height:1.2;position:relative;text-align:center}
+.six svg{height:clamp(62px,11vh,104px)}svg{display:block;width:100%}
+.six span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.six small{display:block;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.six [aria-pressed=true],.six .hit{background:#fff;color:var(--ink)}
+.six i{position:absolute;top:6px;right:10px;font-style:normal}.six .x{position:absolute;top:0;right:0;width:44px;background:none;font-weight:800}
+.empty{opacity:.55;display:grid;place-items:center;min-height:96px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{background:var(--deep);padding:6px 15px;border-radius:22px;font-weight:700}
+.chips [aria-pressed=true]{background:var(--card);color:var(--ink)}
+input,textarea{width:100%;border:0;border-radius:14px;background:#fff;color:var(--ink);padding:10px 14px;font-size:18px;min-height:50px}
+summary{cursor:pointer;font-weight:700;min-height:44px;padding-top:8px}section{display:grid;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.q{flex:1;min-height:190px;background:var(--card);color:var(--ink);border-radius:28px;padding:20px 22px;display:flex;flex-direction:column;justify-content:center;gap:8px;box-shadow:0 8px 0 #d9a800}
+.q b{font-size:20px}.q strong{font-size:clamp(27px,7.6vw,42px);line-height:1.08;font-weight:800;overflow-wrap:anywhere}.q small{font-size:15px;font-weight:700}
+.row{display:flex;gap:10px}.row .go{flex:1}.c{text-align:center}
+.qr{background:#fff;border-radius:22px;padding:14px;width:min(230px,64vw);margin:auto}
+.win{background:var(--card);color:var(--ink);border-radius:28px;padding:20px;text-align:center;box-shadow:0 8px 0 #d9a800}.win div{display:flex;justify-content:center}.win svg{width:120px}
+.bar{display:grid;grid-template-columns:84px 1fr 30px;gap:10px;align-items:center;font-weight:700}.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar u{display:block;height:24px;border-radius:12px;min-width:6px}
+.tt{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid var(--deep);padding:6px 0}.tt b{text-align:right}
+#net{position:sticky;top:0;background:var(--card);color:var(--ink);text-align:center;font-weight:700;padding:6px 16px;z-index:2}#net:empty{display:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div id="net" role="status"></div><main id="app"><h1>Kto prędzej…?</h1><p>Ładuję grę…</p></main>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const Q={
+'Imprezy':`zaśnie na imprezie przed północą
+zostanie na imprezie do samego rana
+wyciągnie wszystkich na parkiet
+zgubi telefon w trakcie wieczoru
+zamówi jedzenie o trzeciej w nocy
+zaprzyjaźni się z obcymi w kolejce do toalety
+powie „jeszcze jedna piosenka” i zostanie dwie godziny
+przejmie muzykę i nikomu jej nie odda
+wyjdzie po angielsku, bez pożegnania
+zrobi najbardziej żenujące zdjęcie wieczoru
+odwoła wyjście pięć minut przed czasem
+popłacze się ze śmiechu bez powodu
+wygra konkurs karaoke
+zacznie głęboką rozmowę o życiu w kuchni
+spóźni się godzinę i napisze „już dojeżdżam” spod prysznica
+zacznie sprzątać, zanim goście wyjdą`,
+'Podróże':`spóźni się na pociąg
+spakuje trzy walizki na dwa dni
+zapomni dokumentów
+zgubi się z włączoną nawigacją
+zaśnie pięć minut po ruszeniu
+zrobi tysiąc zdjęć jednego budynku
+zaplanuje każdą minutę wyjazdu w tabelce
+wyda cały budżet pierwszego dnia
+kupi najbrzydszą pamiątkę na straganie
+zagada do miejscowych, nie znając języka
+zje cały prowiant przed pierwszym przystankiem
+rzuci wszystko i zamieszka w Bieszczadach
+pojedzie w podróż dookoła świata
+zaprowadzi całą grupę w złą stronę z pełnym przekonaniem
+będzie marudzić, że bolą nogi
+wsiądzie do złego autobusu`,
+'Miłość i randki':`weźmie ślub w Las Vegas
+zakocha się od pierwszego wejrzenia
+napisze do byłej osoby o drugiej w nocy
+sprawdzi całe social media przed pierwszą randką
+popłacze się na cudzym ślubie
+zaplanuje wesele po trzeciej randce
+ucieknie z nudnej randki przez okno w łazience
+zapomni o rocznicy
+odczyta wiadomość i odpisze po tygodniu
+przyzna się do uczuć jako pierwsza osoba
+weźmie udział w programie randkowym
+wyśle wiadomość o kimś właśnie do tej osoby
+zeswata dwoje znajomych
+przygotuje romantyczną kolację i ją przypali
+będzie mieć najwięcej dzieci
+polubi przypadkiem zdjęcie sprzed pięciu lat`,
+'Praca i pieniądze':`zostanie milionerem
+wyda wypłatę w jeden weekend
+rzuci pracę z dnia na dzień
+założy firmę, która podbije świat
+zaśnie na spotkaniu online
+powie coś z włączonym mikrofonem
+kupi coś tylko dlatego, że jest na promocji
+wygra w totka i zgubi kupon
+zostanie szefem całej reszty
+odłoży wszystko na ostatnią chwilę, a i tak zdąży
+będzie pamiętać, kto komu wisi pięć złotych
+przejdzie na emeryturę przed czterdziestką
+zainwestuje w coś kompletnie absurdalnego
+zapomni hasła ustawionego minutę wcześniej
+wyśle maila bez załącznika
+wynegocjuje zniżkę tam, gdzie się nie da`,
+'Wpadki':`wejdzie w szklane drzwi
+pomacha komuś, kto machał do kogoś innego
+wyleje na siebie kawę przed ważnym wyjściem
+potknie się na prostej drodze
+zatrzaśnie klucze w domu
+powie „nawzajem” do kelnera życzącego smacznego
+zapomni imienia osoby zaraz po jej poznaniu
+wyjdzie z domu w dwóch różnych skarpetkach
+będzie szukać telefonu, trzymając go w ręce
+wybuchnie śmiechem w najmniej odpowiednim momencie
+wyśle screena rozmowy do osoby z tej rozmowy
+zepsuje coś, próbując to naprawić
+pójdzie na zajęcia lub do pracy w dzień wolny
+wsiądzie do cudzego samochodu
+zdradzi niespodziankę przez przypadek
+utknie w windzie`,
+'Jedzenie':`zje ostatni kawałek pizzy bez pytania
+przypali wodę na herbatę
+wygra konkurs jedzenia pierogów
+nic nie zamówi, a potem zje komuś frytki
+otworzy własną restaurację
+będzie żyć tydzień na samych zupkach
+zamówi najdziwniejsze danie z karty
+zrobi zdjęcie jedzeniu, zanim ktokolwiek zacznie jeść
+wybierze danie dopiero, gdy kelner przyjdzie trzeci raz
+zje najostrzejszą papryczkę na zakład
+zapomni o jedzeniu w piekarniku
+zje deser przed obiadem
+schowa słodycze przed resztą
+doda ananasa do wszystkiego
+ugotuje makaron dla sześciu osób, będąc w domu w pojedynkę
+wstanie w nocy po resztki z lodówki`,
+'Sława i internet':`stanie się viralem przez wpadkę
+zagra w filmie
+wygra teleturniej
+będzie mieć milion obserwujących
+wyda autobiografię
+trafi do wiadomości z absurdalnego powodu
+zostanie memem
+wystąpi w reality show
+obejrzy cały serial w jedną noc
+nagra pięciominutową głosówkę
+spędzi dwie godziny na oglądaniu filmików z kotami
+uwierzy w fałszywą wiadomość z internetu
+spotka gwiazdę i jej nie rozpozna
+zostanie prezydentem
+usunie wszystkie konta i zniknie z sieci
+napisze hit, który wszyscy będą nucić`,
+'Ekstremalne':`przeżyje apokalipsę zombie
+odpadnie pierwszego dnia na bezludnej wyspie
+skoczy ze spadochronem
+ucieknie z krzykiem przed pająkiem
+poleci w kosmos
+zaprzyjaźni się z niedźwiedziem
+rozwiąże zagadkę kryminalną
+spędzi noc w nawiedzonym domu
+przebiegnie maraton bez przygotowania
+wejdzie zimą do lodowatego jeziora
+przygarnie dziesięć psów naraz
+znajdzie skarb
+wyda się w zabawie w chowanego przez własny śmiech
+zachowa spokój, gdy wszyscy panikują
+ogłosi się królem małej wyspy
+przepłynie kajakiem całą Wisłę`};
+const C=['#ff8fb8','#5fd3ff','#ff9a3d','#7be08a','#c9a2ff','#ff6b5e'],I='#14164a';
+// kształt, dodatek
+const B=['M20 100V52a30 30 0 0 1 60 0v48z','M14 100V46q0-16 16-16h40q16 0 16 16v54z','M10 100Q16 24 50 24t40 76z','M26 100V40a24 24 0 0 1 48 0v60z','M12 100q-4-60 38-66 42 6 38 66z','M18 100V60Q14 26 34 34q16 8 32 0 20-8 16 26v40z'],
+HAT=['<circle cx="34" cy="22" r="11" fill="#14164a"/><circle cx="66" cy="22" r="11" fill="#14164a"/>','<path d="M20 32q2-22 30-22t30 22z" fill="#ffd62e"/><path d="M50 27h46q2 7-6 7H50z" fill="#d9a800"/>','<path d="M50 2l15 28q-15 7-30 0z" fill="#ff5436"/><circle cx="50" cy="5" r="6" fill="#fff"/>','<path d="M28 34q-6-22 8-18 2-16 14-8 12-8 14 8 14-4 8 18-22-10-44 0z" fill="#7a2e12"/>','<path d="M50 34Q46 18 58 8" stroke="#14164a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M58 10q18-10 20 4-14 8-20-4z" fill="#7be08a"/>','<path d="M26 32V10l12 10L50 6l12 14 12-10v22q-24 8-48 0z" fill="#ffd62e"/>'];
+let uid=0;const pic=(i,on,u=++uid)=>`<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${B[i]}" fill="${C[i]}"/><clipPath id="c${u}"><path d="${B[i]}"/></clipPath><path d="M66 20h40v90H58q18-40 8-90z" fill="${I}" opacity=".13" clip-path="url(#c${u})"/>${HAT[i]}<circle cx="40" cy="55" r="${on?9:7}" fill="#fff"/><circle cx="61" cy="55" r="${on?9:7}" fill="#fff"/><circle cx="${on?40:42}" cy="56" r="3.6" fill="${I}"/><circle cx="${on?61:63}" cy="56" r="3.6" fill="${I}"/>${on?`<ellipse cx="50" cy="77" rx="7" ry="9" fill="${I}"/>`:`<path d="M40 71q10 ${[10,6,12,8,11,7][i]} 20 0" stroke="${I}" stroke-width="4" fill="none" stroke-linecap="round"/>`}</svg>`;
+
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pl=n=>n===1?'punkt':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'punkty':'punktów';
+const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const rnd=n=>b64(crypto.getRandomValues(new Uint8Array(n)));
+// dwa serwery naraz: gdy jeden nie odpowiada, gra idzie przez drugi
+const HOSTS=window.KP_HOSTS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+const cats=Object.keys(Q);
+let set={on:[...cats],len:20,own:'',open:false,used:[],...get('kp-set')};
+let room='',key=null,topic='',host=false,H=null,S=null,me=null,my=null,seen=0,nets=[],began=Date.now(),last='';
+
+/* ---- łączność: wiadomości są szyfrowane kluczem z linku ---- */
+async function enc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(o))));const r=new Uint8Array(12+d.length);r.set(iv);r.set(d,12);return r}
+async function dec(b){b=new Uint8Array(b);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))))}
+async function send(t,o,retain){if(!key)return;const d=await enc(o);for(const c of nets)if(c.connected)c.publish(topic+t,mqtt.Buffer?mqtt.Buffer.from(d):d,{qos:1,retain:!!retain})}
+async function connect(){
+ const raw=un64(room);key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+ topic='ktopredzej/'+b64(new Uint8Array(await crypto.subtle.digest('SHA-256',raw))).slice(0,24)+'/';
+ began=Date.now();
+ nets=HOSTS.map(u=>{const c=mqtt.connect(u,{clientId:'kp'+rnd(9),reconnectPeriod:2500,connectTimeout:8000,keepalive:25});
+  c.on('connect',()=>{c.subscribe(topic+(host?'p':'s'),{qos:1});if(host)push();else nag();net()});
+  c.on('close',net);c.on('error',()=>{});
+  c.on('message',async(t,b)=>{try{const o=await dec(b);host?handle(o):take(o)}catch{}});return c});
+}
+function net(){const on=nets.some(c=>c.connected);let m='';
+ if(room&&!on&&Date.now()-began>4000)m='Brak połączenia. Łączę ponownie…';
+ else if(room&&!host&&on){if(!S&&Date.now()-began>8000)m='Nie widzę pokoju. Gospodarz musi mieć otwartą grę.';else if(S&&Date.now()-seen>25000)m='Czekamy na telefon gospodarza. Musi mieć grę otwartą na ekranie.'}
+ if($('net').textContent!==m)$('net').textContent=m}
+function wake(){if(host&&navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){for(const c of nets)if(!c.connected)try{c.reconnect()}catch{}wake();host?push():nag()}});
+setInterval(()=>{net();if(!host)nag()},2500);setInterval(()=>{if(host&&H)push()},9000);
+
+/* ---- gospodarz: jedyne źródło prawdy ---- */
+function push(){if(H)send('s',H.st,true)}
+function commit(){H.st.v=Math.max(H.st.v+1,Date.now());put('kp-host',H);S=H.st;push();draw()}
+function handle(m){
+ if(!H||!m||typeof m.id!=='string')return;const s=H.st,p=s.ps.find(x=>x.id===m.id);
+ if(m.a==='join'){const name=String(m.name||'').trim().slice(0,14);if(!name)return;
+  if(p){if(p.name===name)return;p.name=name}else{if(s.ps.length>5)return;s.ps.push({id:m.id,name,c:[0,1,2,3,4,5].find(c=>!s.ps.some(x=>x.c===c)),pts:0})}commit()}
+ if(m.a==='vote'&&p&&s.ph==='vote'&&m.n===s.n&&m.g===s.g&&s.ps.some(x=>x.id===m.to)){
+  if(H.votes[m.id]===m.to)return;H.votes[m.id]=m.to;s.voted=Object.keys(H.votes);
+  s.ps.every(x=>H.votes[x.id])?reveal():commit()}
+}
+function reveal(){const s=H.st,r={};for(const p of s.ps)r[p.id]=[];for(const[a,b]of Object.entries(H.votes))r[b]?.push(s.ps.find(p=>p.id===a)?.name);
+ const m=Math.max(...Object.values(r).map(x=>x.length));s.win=m?s.ps.filter(p=>r[p.id].length===m).map(p=>p.id):[];
+ for(const p of s.ps)if(s.win.includes(p.id))p.pts++;
+ s.res=Object.fromEntries(Object.entries(r).map(([k,v])=>[k,set.open?v:v.length]));s.ph='result';H.log.push({...s.q,w:s.win});commit()}
+function ask(i){const s=H.st;if(i>=H.deck.length)return finish();
+ s.ph='vote';s.n=i;s.total=set.len?H.deck.length:0;s.q=H.deck[i];s.voted=[];s.res=null;s.win=[];H.votes={};
+ if(!set.used.includes(s.q.t)){set.used.push(s.q.t);put('kp-set',set)}commit();scrollTo(0,0)}
+function begin(){
+ const own=set.own.split('\n').map(t=>t.trim().replace(/^kto prędzej[\s.…]*/i,'')).filter(Boolean).map(t=>({c:'Własne',t}));
+ const all=set.on.flatMap(c=>Q[c].split('\n').map(t=>({c,t}))),need=set.len||all.length+own.length;
+ H.deck=mix([...mix(own),...mix(all.filter(q=>!set.used.includes(q.t))),...mix(all.filter(q=>set.used.includes(q.t)))].slice(0,need));
+ H.log=[];H.st.g=rnd(4);H.st.ps.forEach(p=>p.pts=0);ask(0)}
+function finish(){const s=H.st,by={};for(const l of H.log){const b=by[l.c]??={};for(const w of l.w)b[w]=(b[w]||0)+1}
+ s.best=Object.entries(by).map(([c,b])=>{const m=Math.max(0,...Object.values(b));return[c,Object.keys(b).filter(k=>m&&b[k]===m)]}).filter(x=>x[1].length);
+ s.why=Object.fromEntries(s.ps.map(p=>[p.id,H.log.filter(l=>l.w.includes(p.id)).map(l=>l.t)]));s.ph='end';commit();scrollTo(0,0)}
+
+/* ---- gracz ---- */
+function take(o){if(!o||!Array.isArray(o.ps))return;if(S&&o.v<S.v)return;seen=Date.now();
+ if(S&&o.v===S.v){net();return}
+ if(S&&me&&P(me.id)&&!o.ps.some(p=>p.id===me.id)){me.want=0;saveMe()}
+ if(my&&(o.n!==my.n||o.g!==my.g))my=null;S=o;net();nag();draw()}
+function nag(){ // ponawiaj, aż gospodarz potwierdzi
+ if(host||!S||!me?.name)return;const p=S.ps.find(x=>x.id===me.id);
+ if(me.want&&(!p||p.name!==me.name)){if(p||S.ps.length<6)send('p',{a:'join',id:me.id,name:me.name})}
+ if(my&&p&&S.ph==='vote'&&!my.ok)send('p',{a:'vote',id:me.id,n:my.n,g:my.g,to:my.to}).then(()=>{if(S.voted.includes(me.id)&&++my.k>2)my.ok=1})}
+function vote(to){if(S.ph!=='vote')return;my={n:S.n,g:S.g,to,k:0};if(host)handle({a:'vote',id:me.id,...my});else nag();draw()}
+
+/* ---- widoki ---- */
+const P=id=>S.ps.find(p=>p.id===id),link=()=>location.href.split('#')[0]+'#'+room;
+function home(){return`<h1>Kto prędzej…?</h1><p>Każdy głosuje na swoim telefonie. Zakładasz pokój, wysyłasz link, reszta dołącza bez żadnego konta.</p>
+<section><h2>Twoje imię</h2><input id="name" maxlength="14" autocomplete="given-name" aria-label="Twoje imię" value="${esc(me?.name||get('kp-name')||'')}"></section>
+<section><h2>Kategorie</h2><div class="chips">${cats.map(c=>`<button data-cat="${c}" aria-pressed="${set.on.includes(c)}">${c}</button>`).join('')}</div></section>
+<section><h2>Liczba pytań</h2><div class="chips">${[10,20,30,0].map(n=>`<button data-len="${n}" aria-pressed="${set.len===n}">${n||'Bez limitu'}</button>`).join('')}</div></section>
+<section><h2>Głosowanie</h2><div class="chips"><button data-open="0" aria-pressed="${!set.open}">Tajne</button><button data-open="1" aria-pressed="${set.open}">Widać, kto na kogo</button></div></section>
+<details ${set.own?'open':''}><summary>Dodaj własne pytania</summary><p>Każde w nowej linii, bez „Kto prędzej”.</p><textarea id="own" rows="4" aria-label="Własne pytania" placeholder="zaśpiewa na karaoke bez namawiania">${esc(set.own)}</textarea></details>
+<button class="go" data-do="${room?'save':'create'}">${room?'Wróć do pokoju':'Załóż pokój'}</button>`}
+function lobby(){const n=S.ps.length;return`<h1>${host?'Zaproś ekipę':'Jesteś w grze'}</h1>
+${host?`<p>Wyślij link albo daj kod do zeskanowania.</p><div class="qr" id="qr"></div><div class="row"><button class="go" data-do="share">Wyślij link</button><button class="lite" data-do="copy" id="copy">Kopiuj</button></div>`:'<p>Gospodarz zacznie, gdy wszyscy dołączą.</p>'}
+<section><h2>Gracze: ${n} z 6</h2><div class="six">${S.ps.map(p=>`<div>${pic(p.c)}<span>${esc(p.name)}</span>${host&&p.id!==me.id?`<button class="x" data-kick="${esc(p.id)}" aria-label="Usuń: ${esc(p.name)}">×</button>`:''}</div>`).join('')}${'<div class="empty">Czeka</div>'.repeat(Math.max(0,6-n))}</div></section>
+${host?`<button class="go" data-do="begin" ${n<2||(!set.on.length&&!set.own.trim())?'disabled':''}>${n<2?'Czekamy na graczy':'Zaczynamy'}</button><button class="lite" data-do="settings">Zmień kategorie i ustawienia</button>`:''}`}
+const qcard=()=>`<div class="top"><span>Pytanie ${S.n+1}${S.total?' z '+S.total:''}</span>${host?'<button class="lite" data-do="finish">Zakończ grę</button>':''}</div><div class="q"><small>${esc(S.q.c)}</small><b>Kto prędzej</b><strong>${esc(S.q.t.replace(/[?\s]+$/,''))}?</strong></div>`;
+function voting(){const mine=host?H.votes[me.id]:my?.to,wait=S.ps.filter(p=>!S.voted.includes(p.id));return qcard()+
+`<p class="c">${mine?'Głos oddany. Możesz go jeszcze zmienić.':'Zaznacz jedną osobę.'}</p><div class="six">${S.ps.map(p=>`<button data-vote="${esc(p.id)}" aria-pressed="${mine===p.id}">${pic(p.c,mine===p.id)}<span>${esc(p.name)}</span></button>`).join('')}</div>
+<p class="c">${wait.length?'Czekamy na: '+wait.map(p=>esc(p.name)).join(', '):'Wszyscy zagłosowali'}</p>${host?`<div class="row"><button class="lite" data-do="skip">Pomiń pytanie</button><button class="go" data-do="reveal" ${S.voted.length?'':'disabled'}>Pokaż wynik</button></div>`:''}`}
+function result(){return qcard()+`<h2 class="c">${S.win.map(i=>esc(P(i)?.name||'')).join(', ')||'Nikt'}${S.win.length>1?': remis, po punkcie':': punkt'}</h2>
+<div class="six">${S.ps.map(p=>{const r=S.res[p.id]??0,k=Array.isArray(r)?r.length:r,w=S.win.includes(p.id);return`<div class="${w?'hit':''}">${pic(p.c,w)}<i>${k}</i><span>${esc(p.name)}</span>${Array.isArray(r)&&k?`<small>${r.map(esc).join(', ')}</small>`:''}</div>`}).join('')}</div>
+${host?'<button class="go" data-do="next">Następne pytanie</button>':'<p class="c">Gospodarz zaraz pokaże następne pytanie.</p>'}`}
+function end(){const o=[...S.ps].sort((a,b)=>b.pts-a.pts),m=o[0]?.pts||0,w=m?o.filter(p=>p.pts===m):[];return`<div class="win"><div>${w.slice(0,3).map(p=>pic(p.c,1)).join('')}</div><h1>${w.map(p=>esc(p.name)).join(', ')||'Bez punktów'}</h1><p>${m?(w.length>1?'Remis: po ':'')+m+' '+pl(m):'Nie było głosów.'}</p></div>
+<section><h2>Punkty</h2>${o.map(p=>`<div class="bar"><span>${esc(p.name)}</span><u style="width:${m?p.pts/m*100:0}%;background:${C[p.c]}"></u>${+p.pts}</div>`).join('')}</section>
+${S.best.length?`<section><h2>Kto rządzi w kategorii</h2><div>${S.best.map(([c,i])=>`<div class="tt"><span>${esc(c)}</span><b>${i.map(x=>esc(P(x)?.name||'')).filter(Boolean).join(', ')}</b></div>`).join('')}</div></section><section><h2>Kto za co dostał punkt</h2><div>${o.filter(p=>p.pts).map(p=>`<details><summary>${esc(p.name)}</summary><ul>${(S.why[p.id]||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul></details>`).join('')}</div></section>`:''}
+${host?'<button class="go" data-do="lobby">Zagraj jeszcze raz</button><button class="lite" data-do="close">Zamknij pokój</button>':'<p class="c">Kolejną grę uruchamia gospodarz.</p>'}`}
+function join(){const full=S&&S.ps.length>5,wait=me.want;return`<h1>Kto prędzej…?</h1>${wait?`<p>${full?'Pokój jest pełny, gra już 6 osób.':'Dołączam…'}</p>${full?'<button class="lite" data-do="unwant">Wróć</button>':''}`:`<p>Wpisz imię i dołącz. Nie potrzebujesz żadnego konta.</p><input id="name" maxlength="14" autocomplete="given-name" aria-label="Twoje imię" placeholder="Twoje imię" value="${esc(me.name||get('kp-name')||'')}"><button class="go" data-do="join">Dołącz</button>`}`}
+let inSet=false;
+function draw(){
+ const inside=S&&me&&P(me.id);
+ const v=!room||inSet?home():!host&&!inside?join():({lobby,vote:voting,result,end}[S.ph]||lobby)();
+ if(v===last)return;const typed=$('name')?.value;last=v;$('app').innerHTML=v;if(typed&&$('name'))$('name').value=typed;
+ if($('qr')&&window.qrcode){const q=qrcode(0,'M');q.addData(link());q.make();$('qr').innerHTML=q.createSvgTag({scalable:true,margin:0})}
+}
+const nameOk=()=>{const n=$('name').value.trim();if(!n){$('name').focus();$('name').placeholder='Najpierw wpisz imię';return''}put('kp-name',n);return n};
+const saveMe=()=>put('kp-me-'+room.slice(0,8),me);
+const DO={
+ create(){const name=nameOk();if(!name)return;room=rnd(16);host=true;me={id:rnd(9),name};H={room,me,votes:{},deck:[],log:[],st:{v:0,g:'',ph:'lobby',n:0,ps:[{id:me.id,name,c:0,pts:0}],voted:[]}};history.replaceState(null,'','#'+room);wake();commit();connect();scrollTo(0,0)},
+ save(){const name=nameOk();if(!name)return;me.name=name;P(me.id).name=name;inSet=false;commit();scrollTo(0,0)},
+ settings(){inSet=true;draw();scrollTo(0,0)},
+ join(){const name=nameOk();if(!name)return;me.name=name;me.want=1;saveMe();nag();draw()},unwant(){me.want=0;saveMe();draw()},
+ begin,finish,reveal,next(){ask(H.st.n+1)},
+ skip(){ask(H.st.n+1)},lobby(){H.st.ph='lobby';commit();scrollTo(0,0)},
+ close(){for(const c of nets){if(c.connected)c.publish(topic+'s','',{retain:true});c.end()}nets=[];try{localStorage.removeItem('kp-host')}catch{}room='';host=false;H=S=null;history.replaceState(null,'',location.pathname);draw();scrollTo(0,0)},
+ async share(){if(navigator.share)try{await navigator.share({title:'Kto prędzej…?',text:'Gramy w „Kto prędzej”. Dołącz:',url:link()});return}catch(e){if(e.name==='AbortError')return}DO.copy()},
+ async copy(){try{await navigator.clipboard.writeText(link());$('copy').textContent='Skopiowano'}catch{$('copy').textContent='Skopiuj z paska adresu'}}
+};
+$('app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.cat){set.on=set.on.includes(d.cat)?set.on.filter(x=>x!==d.cat):[...set.on,d.cat]}else if(d.len!=null)set.len=+d.len;else if(d.open!=null)set.open=d.open==='1';
+ if(d.cat||d.len!=null||d.open!=null){put('kp-set',set);draw();return}
+ if(d.vote)return vote(d.vote);
+ if(d.kick){H.st.ps=H.st.ps.filter(p=>p.id!==d.kick);commit();return}
+ if(d.do)DO[d.do]()});
+$('app').addEventListener('input',e=>{if(e.target.id==='own'){set.own=e.target.value;put('kp-set',set)}});
+$('app').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='name')$('app').querySelector('.go').click()});
+addEventListener('hashchange',()=>{if(location.hash.slice(1)!==room)location.reload()});
+const hash=location.hash.slice(1),old=get('kp-host');
+if(old?.room&&(!hash||hash===old.room)){room=old.room;host=true;H=old;me=H.me;S=H.st;history.replaceState(null,'','#'+room);wake()}
+else if(/^[\w-]{22}$/.test(hash)){room=hash;me=get('kp-me-'+room.slice(0,8))||{id:rnd(9)};saveMe()}
+draw();
+if(room){if(window.mqtt&&crypto.subtle)connect();else $('net').textContent='Nie udało się wczytać gry. Odśwież stronę.'}
+}
+</script></body></html>
